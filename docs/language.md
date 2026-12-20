@@ -86,7 +86,7 @@ callbacks/re-entry can create cycles the compiler cannot see. C providers are
 responsible for their own behavior; M1 does not promise to detect or make such
 foreign recursion safe.
 
-All calls and definitions use the target host's C calling convention (`ccc`)
+All calls and definitions use the selected target's C calling convention (`ccc`)
 with i32 parameters and an i32 result, equivalent to C `int32_t`.
 
 | ELYN declaration | Linker symbol | Visibility |
@@ -102,7 +102,19 @@ Together with the single function namespace this prevents symbol collisions.
 Local/parameter names do not occupy linker namespaces. No custom symbol alias,
 overloading, module mangling or platform DLL export-table generation exists.
 `export` here means an externally linkable object symbol, not a shared-library
-packager. Targets tested in CI are Windows x64 and Linux x64.
+packager. Hosted targets tested in CI are Windows x64 and Linux x64.
+
+The optional build flag `--target host|i686-none-elf` changes object/ABI
+selection, not this grammar. `host` is the default and preserves M0/M1 output.
+The experimental K0 target `i686-none-elf` uses 32-bit little-endian x86 C ABI,
+LLVM triple `i686-unknown-none-elf`, static relocation, no MMX/SSE/x87 and a
+non-unwinding contract. Every foreign provider for this target must follow
+that ABI and must not throw/unwind. It has no hosted CRT; a bootable image
+requires startup/hardware hooks and a linker script outside ELYN syntax.
+`check` accepts no target option. Arithmetic, symbol naming, evaluation order,
+immutable scopes and the recursion ban are identical for both targets.
+See the exact [K0 contract](kernel-foundation.md). Pointers, memory access,
+inline assembly and special kernel syntax are not added by this target.
 
 C code must declare the matching prototype and provide every foreign symbol
 actually referenced by the final object. The compiler validates declarations,

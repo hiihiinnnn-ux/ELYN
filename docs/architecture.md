@@ -1,4 +1,4 @@
-# M1 compiler architecture
+# Compiler architecture: M1 and K0
 
 ELYN is experimental, created by Ali Raed. The TypeScript compiler runs on
 Node.js; generated ELYN programs are native machine code, not JavaScript.
@@ -53,8 +53,23 @@ The CLI still provides `check` and `build --emit llvm|obj`. Its object path
 verifies with `llvm-as` before lowering with `llc`. Output is staged next to its
 destination and atomically renamed after success, preserving old output on
 source/tool failure. Tool invocations use argument arrays, bounded output and
-a 60-second timeout. There is no linker CLI, module/package resolver, target
-selector or source debug information in this milestone.
+a 60-second timeout. The optional build target is resolved before output
+staging; `host` preserves the original IR and PIC lowering. `i686-none-elf`
+adds a fixed LLVM triple/data layout, non-unwinding freestanding attributes,
+disabled SIMD/FPU features and static object relocation. `check` remains
+target-independent. There is no linker CLI, module/package resolver or source
+debug information.
+
+The separate K0 image builder links the ELYN object with minimal freestanding
+C hardware hooks and Multiboot Assembly startup using pinned LLD. A linker
+script places the ELF at 1 MiB with separate RX/RW load segments and a 16 KiB
+stack. `compiler/kernel-image.ts` checks the linked ELF header, imports, entry,
+stack and Multiboot checksum/placement; it is an image assertion helper, not a
+general-purpose or adversarial ELF loader. The builder also rejects unexpected
+SIMD/FPU/syscall instructions. The QEMU runner independently checks exact
+debug output and exit status for normal and panic images at O0/O2. A hosted
+C hook model tests ELYN policy separately and is never called boot evidence.
+See the [boot/ABI contract](kernel-foundation.md).
 
 All M0 Node tests and the 38-case black-box corpus remain regression gates.
 M0 syntax tests whose constructs are now parsed retain their original invalid

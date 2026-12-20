@@ -3,7 +3,7 @@ import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
-export type LLVMTool = "llvm-as" | "opt" | "llc" | "clang" | "llvm-nm" | "llvm-readobj";
+export type LLVMTool = "llvm-as" | "opt" | "llc" | "clang" | "llvm-nm" | "llvm-readobj" | "ld.lld" | "llvm-objdump";
 
 export function resolveLLVMTool(name: LLVMTool, env: NodeJS.ProcessEnv = process.env): string {
   const executable = process.platform === "win32" ? `${name}.exe` : name;

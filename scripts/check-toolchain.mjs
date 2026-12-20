@@ -11,10 +11,10 @@ try {
   const ts = JSON.parse(readFileSync(new URL('../node_modules/typescript/package.json', import.meta.url), 'utf8')).version;
   if (ts !== lock.typescript) throw new Error(`TypeScript ${lock.typescript} required; found ${ts}`);
   console.log(`Node ${process.versions.node}, npm ${npm}, TypeScript ${ts}`);
-  for (const tool of ['llvm-as', 'opt', 'llc', 'clang', 'llvm-nm', 'llvm-readobj']) {
+  for (const tool of ['llvm-as', 'opt', 'llc', 'clang', 'llvm-nm', 'llvm-readobj', 'ld.lld', 'llvm-objdump']) {
     const path = resolveLLVMTool(tool);
     const version = runTool(path, ['--version']);
-    const found = /(?:LLVM|clang) version (\d+\.\d+\.\d+)/.exec(version)?.[1];
+    const found = /(?:LLVM version|clang version|LLD) (\d+\.\d+\.\d+)/.exec(version)?.[1];
     if (found !== lock.llvm) throw new Error(`${tool}: LLVM ${lock.llvm} required; found ${found ?? version.trim()}`);
     console.log(`${tool}: ${found} (${path})`);
   }

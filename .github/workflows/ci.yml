@@ -79,6 +79,18 @@ jobs:
           python3 conformance/run.py --compiler node dist/cli/main.js \
             --llvm-as "$ELYN_LLVM_BIN/llvm-as" --cc "$ELYN_LLVM_BIN/clang" \
             --report build/conformance-native.json
+      - name: Build freestanding kernel images on both hosts
+        run: node scripts/build-kernel.mjs
+      - name: Install QEMU for isolated kernel boot acceptance
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+          qemu-system-i386 --version
+      - name: Boot normal and panic kernels at O0 and O2
+        if: runner.os == 'Linux'
+        run: node scripts/test-kernel-qemu.mjs
       - name: Retain verification logs and native example
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -97,3 +109,4 @@ jobs:
             build/m1-native.json
             build/m1-examples.json
             build/m1-examples/
+            build/kernel-demo/
