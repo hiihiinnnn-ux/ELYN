@@ -1,0 +1,2 @@
+extern fn __elyn_fn_f() -> i32;
+fn main() -> i32 { return 0; }

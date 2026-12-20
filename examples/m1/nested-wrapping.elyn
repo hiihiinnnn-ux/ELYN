@@ -1,0 +1,7 @@
+fn main() -> i32 {
+    return add(add(2147483647, 1), -2147483606);
+}
+
+fn add(left: i32, right: i32) -> i32 {
+    return left + right;
+}

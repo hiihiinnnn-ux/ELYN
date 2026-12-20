@@ -6,7 +6,10 @@ import { program } from "./helpers.js";
 
 test("precedence, grouping, left associativity, and unary minus form the expected AST", () => {
   const ast = check(program("-(2 + 3) * 4 - 5 - 6"));
-  const statement = ast.statements[0]!;
+  const entry = ast.functions[0]!;
+  assert.equal(entry.kind, "function");
+  if (entry.kind !== "function") return;
+  const statement = entry.statements[0]!;
   assert.equal(statement.kind, "return");
   if (statement.kind !== "return") return;
   const stripPositions = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (key, item: unknown) =>
@@ -39,7 +42,7 @@ test("integer text never passes through a JavaScript number", () => {
 test("excessive expression nesting and depth give diagnostics instead of stack failures", () => {
   for (const expression of ["(".repeat(300) + "1" + ")".repeat(300), "-".repeat(300) + "1",
     Array<string>(300).fill("1").join("+"), Array<string>(300).fill("1").join("*")]) {
-    assert.throws(() => check(program(expression), "deep.elyn"), /deep\.elyn:1:\d+: error: expression exceeds M0 (?:nesting|depth) limit of 256/);
+    assert.throws(() => check(program(expression), "deep.elyn"), /deep\.elyn:1:\d+: error: expression exceeds (?:nesting|depth) limit of 256/);
   }
 });
 
@@ -65,9 +68,9 @@ const invalid: readonly [string, string, RegExp][] = [
   ["float", program("1.5"), /unsupported character/],
   ["hexadecimal", program("0xff"), /expected ";"/],
   ["exponent", program("1e3"), /expected ";"/],
-  ["function argument", "fn main(x: i32) -> i32 { return x; }", /expected "\)"/],
-  ["extra function", program("1") + "\n" + program("2"), /only one function/],
-  ["call", program("main()"), /expected ";"/],
+  ["entry function argument", "fn main(x: i32) -> i32 { return x; }", /'main' must have no parameters/],
+  ["duplicate entry function", program("1") + "\n" + program("2"), /duplicate function declaration 'main'/],
+  ["recursive entry call", program("main()"), /recursive calls are not supported/],
   ["assignment", "fn main() -> i32 { let x: i32 = 1; x = 2; return x; }", /expected 'let' or 'return'/],
   ["unary plus", program("+1"), /expected an integer/],
   ["block", "fn main() -> i32 { { return 1; } }", /expected 'let' or 'return'/],

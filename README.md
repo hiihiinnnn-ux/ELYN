@@ -1,8 +1,8 @@
 # ELYN — native language
 
-ELYN is a systems programming language created by **Ali Raed**.
-M0 is a small native compiler foundation. Kernel development is a future design
-goal; this release does not implement a kernel or a freestanding environment.
+ELYN is an experimental systems programming language created by **Ali Raed**.
+M1 adds small i32 functions and C interoperability to the M0 native compiler
+foundation. Kernel development remains a future design goal.
 
 **Windows download:** [Installer and portable ZIP](https://github.com/hiihiinnnn-ux/ELYN/releases/latest)
 · [Install and use the packaged compiler](docs/install-windows.md).
@@ -12,80 +12,99 @@ for source checking and LLVM text emission. Native toolchains remain separate.
 **Start here:** [Windows + VS Code, العربية](docs/tutorials/windows-vscode.ar.md)
 · [English walkthrough](docs/tutorials/windows-vscode.en.md).
 The guides cover installation, your first `.elyn` file, native execution,
-GitHub and the included VS Code tasks.
+GitHub and the included VS Code tasks. For M1 functions and C linkage, use the
+[four-example guide](examples/m1/README.md).
 
-The compiler and CLI are written in TypeScript and run on Node.js during
-development. **ELYN programs compile to textual LLVM IR and native object files,
-not JavaScript.** Generated programs require neither Node.js nor a JavaScript
-engine. ELYN has its own grammar and semantics, with TypeScript-inspired
-readability; it does not implement TypeScript compatibility.
+The compiler/CLI are written in TypeScript and run on Node.js during development.
+**ELYN compiles to textual LLVM IR and native objects, not JavaScript.** Generated
+programs need neither Node.js nor a JavaScript engine. ELYN has its own grammar
+with TypeScript-inspired readability, not TypeScript compatibility.
 
 ```elyn
 fn main() -> i32 {
-    let value: i32 = 6 * 7;
-    return value;
+    return multiply(6, 7);
+}
+
+fn multiply(left: i32, right: i32) -> i32 {
+    return left * right;
 }
 ```
 
-Use Node **26.13.0**, npm **12.2.1**, and LLVM **21.1.8**. The lockfiles pin npm
-dependencies and the verified LLVM archive. Windows native linking also needs
-the MSVC C build tools and Windows SDK described in [toolchain setup](docs/toolchain.md).
+M1 supports forward/nested calls, typed immutable parameters, function-local
+bindings, `export fn add(...)` (C symbol `elyn_add`) and `extern fn c_helper(...);`
+(exact C symbol `c_helper`). `main()` retains `elyn_main`. Only i32 values exist;
+arithmetic wraps modulo 2^32. Argument evaluation is left to right. Defined
+recursive call cycles are rejected. See the exact [language rules](docs/language.md)
+before extending an example.
 
-From PowerShell in the repository root:
+Use Node **26.13.0**, npm **12.2.1**, TypeScript **5.9.3**, LLVM **21.1.8**, and
+Python 3.10+ for independent acceptance tests. LLVM and npm dependencies remain
+pinned. Native C linking also needs host C development tools/headers. Full
+[toolchain setup](docs/toolchain.md) documents Windows SDK/MSVC and Linux needs.
+
+From PowerShell at the repository root:
 
 ```powershell
-npm.cmd ci
+npm.cmd ci --ignore-scripts
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-llvm.ps1
 npm.cmd run verify
-New-Item -ItemType Directory -Force build | Out-Null
-npm.cmd run elyn -- check examples/answer.elyn
-npm.cmd run elyn -- build examples/answer.elyn --emit llvm -o build/answer.ll
-npm.cmd run elyn -- build examples/answer.elyn --emit obj -o build/answer.o
-& '.\.tools\clang+llvm-21.1.8-x86_64-pc-windows-msvc\bin\clang.exe' examples/harness.c build/answer.o -o build/answer.exe
-.\build\answer.exe
+npm.cmd run examples:m1
 ```
 
-The final command prints `42` followed by a newline. `npm run elyn --` invokes
-the compiled `elyn` CLI; its package bin entry also allows `elyn` when installed
-or linked into a development environment. `check` and `--emit llvm` work without
-LLVM installed. Object generation requires `llvm-as` and `llc`. Output
-directories must already exist. Failures print an error to stderr and exit 1.
-
-For Ubuntu 24.04 x64 with the platform C development tools installed:
+On Ubuntu 24.04 x64:
 
 ```sh
 npm ci --ignore-scripts
 bash scripts/setup-llvm.sh
 export ELYN_LLVM_BIN="$PWD/.tools/llvm-21.1.8-linux-x64/bin"
 npm run verify
-node scripts/verify-example.mjs
+npm run examples:m1
 ```
 
-The example verifier prints `42` and records its observed output under `build/`.
-GitHub Actions passed all **91 tests on both Windows x64 and Linux x64**,
-including native execution at O0/O2. Both standalone examples printed `42`.
-Linux also passed all **38 independent conformance cases** and **15 runner
-self-tests**. See [verification results and run links](docs/verification.md).
-Windows Application Control still restricts unsigned executable launches on
-the original development machine; its policy was left unchanged.
+The four M1 examples each print `42` at O0 and O2: ELYN calling ELYN, C calling
+an export, ELYN calling a C helper, and nested wrapping calls. The
+[example guide](examples/m1/README.md) gives every source/C prototype and exact
+per-example command. JSON results and runnable artifacts go into `build/`.
+Actual measured results and host limitations are in
+[M1 verification](docs/m1-verification.md); [M0 verification](docs/verification.md)
+remains available as historical baseline evidence. The original development
+machine's Windows Application Control can block unsigned executable launches;
+its policy is left unchanged.
 
-Repository layout:
+Hosted [M1 acceptance](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276)
+passed 137 Node tests and all 42 independent M1 cases on each platform. Every
+public example printed `42` at both levels on both hosts. The unchanged M0
+corpus also passed all 38 native cases on Linux.
+
+The CLI contract is preserved:
+
+```text
+elyn check <file>
+elyn build <file> --emit llvm -o <output.ll>
+elyn build <file> --emit obj -o <output.o>
+```
+
+`npm run elyn --` invokes the built CLI. `check`/LLVM text emission need no LLVM
+installation. Object builds require `llvm-as` and `llc`; C providers/harnesses
+are linked separately. Output directories must exist. Errors include source
+locations where applicable, use stderr and exit nonzero. There is no linker or
+package-manager subcommand.
 
 | Directory | Responsibility |
 | --- | --- |
-| `compiler/` | Lexer, parser, AST, semantic analysis, LLVM emission and tool execution |
-| `cli/` | `check` and `build` entry point |
-| `examples/` | Executable ELYN sources and C ABI harness |
-| `tests/` | Compiler, CLI, LLVM verification and native integration tests |
-| `conformance/` | Independent black-box M0 corpus and runner |
-| `docs/` | [Language](docs/language.md), [architecture](docs/architecture.md), [toolchain](docs/toolchain.md), [roadmap](docs/roadmap.md) |
+| `compiler/`, `cli/` | TypeScript lexer/parser, module AST, semantic passes, LLVM emitter and CLI |
+| `examples/` | Preserved M0 programs and C harness |
+| `examples/m1/` | Four complete function/C examples and expected-output manifest |
+| `tests/` | Existing M0 tests plus M1 function/diagnostic/ABI checks |
+| `conformance/` | Unchanged 38-case M0 corpus/runner |
+| `conformance/m1/` | Independent 42-case M1 corpus, C fixtures and runner |
+| `docs/` | Language, architecture, setup, roadmap and verification |
 | `stdlib/`, `kernel-demo/` | Reserved for later milestones |
 
-`npm test` builds and runs **all** tests. Missing native tools fail the suite;
-there are no skipped native checks. `npm run test:unit` runs the compiler and CLI
-tests without LLVM. See [verification evidence](docs/verification.md) for the
-actual local results and limits.
-
-`npm run test:codegen` verifies LLVM semantics, native object generation and C
-linking at O0/O2 without executing the resulting binaries. This is useful when
-host execution policy blocks programs; it does not replace the native suite.
+`npm test` runs all Node tests; `npm run verify` also enforces toolchain pins.
+`npm run test:unit` checks compiler/CLI/function semantics without LLVM.
+`npm run test:codegen` verifies/links Node test programs without execution.
+`npm run test:m1` runs independent native M1 acceptance at O0/O2;
+`npm run test:codegen:m1` explicitly checks/link-builds those cases without
+executing them. Codegen/check modes do not establish native execution, and
+native failures are never silently skipped.

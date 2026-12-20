@@ -1,32 +1,36 @@
 # Bounded roadmap
 
-ELYN is experimental, created by Ali Raed. Kernel development is a direction,
-not an M0 capability.
+ELYN is experimental, created by Ali Raed. Kernel development remains a design
+goal, not a delivered capability.
 
-M0 provides the `i32` expression language, checked locals, returns, LLVM text,
-native objects, a C ABI export, CLI diagnostics, and an executable C harness.
-Its hosted native acceptance passed on Windows x64 and Linux x64; see
-[verification evidence](verification.md). M1 has not been implemented.
+M0 established the checked i32 expression language, immutable locals, wrapping
+arithmetic, LLVM text/native objects, the `elyn_main` C ABI, and diagnostics.
+Its original 38-case independent corpus remains unchanged.
 
-**Next milestone M1: small functions and C interoperability.** Add named
-functions with explicitly typed `i32` parameters, calls, and `extern` C
-declarations. Keep the expression types limited to `i32`. Specify name/linkage
-rules, reject conflicting signatures and wrong argument counts/types, and
-verify calls in both directions with a C harness. Acceptance: an ELYN helper
-called by ELYN, an ELYN export called by C, and an ELYN call to a C helper, each
-verified through LLVM and native execution. This milestone does not add
-pointers, allocation or a kernel.
+M1 adds named i32 functions and parameters, nested calls, module-wide signature
+analysis and forward references, explicit `export fn`, and `extern fn` C
+providers. Each function has an independent immutable value scope. Defined
+call-graph recursion is rejected until a future milestone specifies control
+flow and termination boundaries. See the [language specification](language.md),
+[four reproducible examples](../examples/m1/README.md), and
+[actual M1 verification](m1-verification.md). This milestone includes no
+pointers, allocation, structs, kernel, package manager or editor extension.
 
-Subsequent work needs explicit decisions and tests:
+The next bounded milestone, M2, can add comparisons and structured `if`/`else`:
+first specify condition types and branch semantics, then implement CFG/SSA
+lowering and return-path checks with independent native acceptance. Recursion
+policy should be reconsidered only with explicit control-flow/base-case rules.
+M2 is not implemented by this change.
+
+Later capabilities need separate designs and acceptance evidence:
 
 | Area | Required work before a capability claim |
 | --- | --- |
-| Pointers and memory model | Address width, provenance, null, alignment, lifetime, aliasing, mutability, unsafe operations and volatile/atomic semantics |
-| Struct layout | Field offsets, size, padding, alignment, representation attributes and ABI compatibility fixtures |
-| C/Assembly interoperability | Target calling conventions, symbol visibility, external declarations, stable layouts, assembly boundaries and register/clobber contracts |
-| Freestanding targets | Explicit triples/data layouts, linker scripts, entry points, panic strategy, no hosted CRT assumptions, forbidden runtime-symbol checks |
-| QEMU boot | A single documented architecture/boot protocol, assembly startup, reproducible image creation, automated serial-output boot checks and bounded hardware scope |
+| Pointers and memory model | Width, provenance, null, alignment, lifetime, aliasing, mutability, unsafe access, volatile/atomic behavior |
+| Struct layout | Offsets, size, padding, alignment, representation rules and target ABI fixtures |
+| C/Assembly interoperability beyond M1 | Additional types, target ABI details, visibility/DLL packaging, inline/standalone assembly and clobber contracts |
+| Freestanding targets | Explicit triples/layouts, linker scripts, entry points, panic behavior, no hosted CRT and forbidden-runtime checks |
+| QEMU boot | One architecture/boot protocol, assembly startup, reproducible image and automated serial-output boot evidence |
 
-A standard library and `kernel-demo/` stay reserved until their dependencies
-are specified. M0 includes no package manager, editor extension, garbage
-collector, full TypeScript compatibility or bootable operating system.
+`stdlib/` and `kernel-demo/` remain reserved. Hosted C interoperation does not
+establish a memory model, freestanding support or operating-system bootability.

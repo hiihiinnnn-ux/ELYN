@@ -1,63 +1,126 @@
-# ELYN M0 language specification
+# ELYN M1 language specification
 
-Experimental language created by Ali Raed. This document specifies only M0.
+Experimental language created by Ali Raed. M1 extends the M0 i32 language with
+small functions and C interoperability. The original M0 conformance corpus is
+unchanged. This specification defines the rules used by the M1 examples.
 
 ```ebnf
-program        = "fn", "main", "(", ")", "->", "i32", "{", { statement }, "}", EOF ;
+program        = function, { function }, EOF ;
+function       = [ "export" ], signature, body | "extern", signature, ";" ;
+signature      = "fn", identifier, "(", [ parameters ], ")", "->", "i32" ;
+parameters     = parameter, { ",", parameter } ;
+parameter      = identifier, ":", "i32" ;
+body           = "{", { statement }, "}" ;
 statement      = declaration | return ;
 declaration    = "let", identifier, ":", "i32", "=", expression, ";" ;
 return         = "return", expression, ";" ;
 expression     = product, { ("+" | "-"), product } ;
 product        = unary, { "*", unary } ;
 unary          = "-", unary | primary ;
-primary        = integer | identifier | "(", expression, ")" ;
+primary        = integer | identifier | call | "(", expression, ")" ;
+call           = identifier, "(", [ arguments ], ")" ;
+arguments      = expression, { ",", expression } ;
 identifier     = (letter | "_"), { letter | digit | "_" } ;
 integer        = digit, { digit } ;
 letter         = "A".."Z" | "a".."z" ;
 digit          = "0".."9" ;
 ```
 
-Spaces, tabs, LF, CRLF and CR separate tokens; newlines are otherwise
-insignificant. Identifiers are case sensitive, ASCII, and cannot be the reserved
-keywords `fn`, `let`, or `return`. `main` and `i32` are contextual names.
-Comments, strings, floats, hexadecimal literals, digit separators, division,
-calls, arguments, extra functions, control flow and nested blocks are unsupported
-and rejected. Semicolons are required. The entire input must match the grammar.
+Spaces, tabs, LF, CRLF and CR separate tokens. Identifiers are case sensitive
+ASCII. `fn`, `let` and `return` are reserved keywords. `extern` and `export`
+are contextual declaration modifiers, so existing M0 locals with those names
+remain valid. `main` and `i32` are contextual names. Commas separate parameters/arguments;
+trailing commas are not accepted. Comments, strings, floats, hexadecimal
+literals, digit separators, division, casts, nested blocks/functions, control
+flow, function values, variadic parameters and expression statements remain
+unsupported. The whole file must match the grammar; semicolons are required.
 
-There is exactly one function, `fn main() -> i32`. It has no arguments and must
-end with a return value. A statement after a return is an error. Every local has
-an explicit `i32` annotation and an initializer. Names have one function scope,
-must be declared before use, and cannot be redeclared or reassigned. A local
-is not visible inside its own initializer. `let` values are immutable in M0.
-All expressions have type `i32`; no implicit conversions exist.
+Every translation unit still requires exactly one defined `fn main() -> i32`,
+with zero parameters. It is an ordinary callable ELYN function within the unit
+and implicitly exports `elyn_main` for the C harness, as in M0. `export fn main`
+is accepted as a redundant explicit export. `extern fn main` is rejected.
+Even an object intended mainly for C callers includes a defined ELYN main;
+there is no separate library-only compilation mode in M1.
 
-`i32` is a 32-bit two's-complement integer with values from -2147483648 through
-2147483647. A decimal literal denotes a nonnegative mathematical integer of any
-size, then reduces modulo 2^32 to `i32`. Thus `4294967296` is zero and
-`9007199254740993` is one. Leading zeroes are decimal. Negative syntax is unary
-minus, so `-2147483648` is accepted. The compiler parses with `bigint` and never
-rounds integer text through JavaScript `number`.
+All function signatures are collected before bodies are checked. Definitions,
+exports and extern declarations share one module-wide function namespace, so
+calls may refer forward to definitions or extern declarations. A name must
+have exactly one declaration: repeated identical extern declarations, duplicate
+definitions, and extern/definition combinations are all rejected. Conflicting
+parameter or return types/arity are errors rather than overloads. Externs have
+a semicolon and no body; exports require a body. Every definition must return
+an i32 value, and statements following a return are rejected.
 
-Every add, subtract, multiply and unary negation wraps modulo 2^32, then is
-interpreted as signed. For example, `2147483647 + 1` is -2147483648,
-`65536 * 65536` is zero, and `-(-2147483648)` is -2147483648. Overflow is defined
-and never a trap or undefined behavior. LLVM arithmetic carries no `nsw`/`nuw`
-flags. Unary minus binds most tightly, then `*`, then `+` and `-`. Binary
-operators at the same level associate to the left; evaluation emits the left
-operand before the right operand. Parentheses override precedence.
+Each definition has its own value scope. Its immutable i32 parameters are
+visible throughout that body; `let` bindings become visible after their
+initializer. Parameters cannot repeat, bindings cannot redeclare parameters or
+previous bindings, and a binding is not visible in its own initializer. Names
+may be reused in different functions. Function names and value names are
+separate namespaces: `f` refers to a local/parameter, while `f(...)` refers to
+a declared function, even if a local has the same name. Functions are not
+first-class values, and local values cannot be called. All argument expressions
+are checked and must be i32; there are no implicit conversions or non-i32 value
+types. Calls require exactly the declared number of arguments.
 
-The function exports the symbol `elyn_main` with the host's C calling
-convention, equivalent to `extern int32_t elyn_main(void);`. It is not an OS
-process entry point. A C harness supplies the process `main`, prints the result
-using `PRId32`, and returns zero; negative ELYN values are printed as signed
-values rather than represented as process exit codes.
+`i32` is a 32-bit two's-complement integer in [-2147483648, 2147483647]. Decimal
+literal text is parsed with bigint, never JavaScript number, and reduced modulo
+2^32. Leading zeroes remain decimal. Thus `4294967296` is zero,
+`9007199254740993` is one, and `-2147483648` is accepted via unary negation.
+Every add/subtract/multiply/negation wraps modulo 2^32, including inside
+functions and around calls; LLVM instructions have no `nsw`/`nuw` flags. Unary
+minus binds most tightly, then `*`, then left-associative `+` and `-`.
+Parentheses override precedence. Calls are primary expressions and may nest.
 
-Diagnostics use `filename:line:column: error: message`, with one-based lines
-and columns. A tab counts as one column. CRLF counts as one newline. Unsupported
-characters point to the character; parser errors point to the unexpected token
-or EOF; semantic errors point to the offending type, name or statement. M0
-reports the first error. Operational errors (I/O, missing tools, LLVM failures)
-report their operation/path rather than a fictional source location.
+Statements execute in source order. A binary expression evaluates its left
+operand fully before its right operand. A call evaluates arguments fully from
+left to right, then invokes its callee. Each initializer is evaluated once,
+including when the binding is unused. Foreign calls may have side effects;
+optimization must preserve these sequencing rules. The compiler makes no
+purity assumptions about extern declarations.
 
-M0 limits expression nesting and AST depth to 256 and reports a source diagnostic
-when either is exceeded. This bounds recursive parsing, analysis and emission.
+Recursion is rejected in M1. After resolving calls in all bodies, the compiler
+rejects every cycle in the ELYN-defined call graph, including direct recursion,
+mutual recursion, and cycles in unused helpers. There is no control flow or
+base-case construct yet. Externs are opaque leaves for this analysis: C
+callbacks/re-entry can create cycles the compiler cannot see. C providers are
+responsible for their own behavior; M1 does not promise to detect or make such
+foreign recursion safe.
+
+All calls and definitions use the target host's C calling convention (`ccc`)
+with i32 parameters and an i32 result, equivalent to C `int32_t`.
+
+| ELYN declaration | Linker symbol | Visibility |
+| --- | --- | --- |
+| `fn main() -> i32 { ... }` | `elyn_main` | External C ABI entry supplied by ELYN |
+| `fn add(a: i32, b: i32) -> i32 { ... }` | `__elyn_fn_add` | LLVM internal linkage, private to this object |
+| `export fn add(a: i32, b: i32) -> i32 { ... }` | `elyn_add` | External C ABI definition callable from C |
+| `extern fn c_add(a: i32, b: i32) -> i32;` | `c_add` | External C ABI declaration supplied at link time |
+
+Function/extern source names beginning `elyn_` or `__elyn_` are reserved for
+compiler-generated symbols and rejected, including `extern fn elyn_main`.
+Together with the single function namespace this prevents symbol collisions.
+Local/parameter names do not occupy linker namespaces. No custom symbol alias,
+overloading, module mangling or platform DLL export-table generation exists.
+`export` here means an externally linkable object symbol, not a shared-library
+packager. Targets tested in CI are Windows x64 and Linux x64.
+
+C code must declare the matching prototype and provide every foreign symbol
+actually referenced by the final object. The compiler validates declarations,
+not the truth of a C implementation; a missing provider is a linker error.
+C++ providers need `extern "C"` linkage. C signed overflow is not made wrapping
+by ELYN: C helpers must follow their own language rules. Exports have no hidden
+runtime/context arguments and generated programs need no Node.js or JavaScript
+engine. A separate C harness supplies the operating-system process `main` and
+prints signed results with `PRId32`.
+
+Diagnostics remain `filename:line:column: error: message`, with one-based
+positions, one column per tab, and CRLF counted as one newline. The first
+source error is reported. Parser errors point to the unexpected token/EOF;
+semantic errors point to the offending name, type, argument/call or statement.
+Operational I/O/tool/link failures have operation/path errors and nonzero exit
+codes. Expression nesting and AST depth are limited to 256, including nested
+calls, with source diagnostics rather than host stack failures. Call-graph
+cycle analysis uses an iterative traversal and is not host-recursive.
+
+Pointers, allocation, structs, memory/atomic semantics, assembly contracts,
+freestanding targets, boot images and editor integration remain later work.

@@ -3,7 +3,7 @@ import { DiagnosticError, type Position } from "./diagnostics.js";
 export type TokenKind =
   | "fn" | "let" | "return" | "identifier" | "integer"
   | "(" | ")" | "{" | "}" | ":" | ";" | "=" | "->"
-  | "+" | "-" | "*" | "eof";
+  | "+" | "-" | "*" | "," | "eof";
 
 export interface Token {
   readonly kind: TokenKind;
@@ -47,7 +47,7 @@ export function lex(source: string, filename: string): Token[] {
       text = "->";
       kind = "->";
       offset += 2;
-    } else if ("(){}:;=+-*".includes(char)) {
+    } else if ("(){}:;=+-*,".includes(char)) {
       text = char;
       kind = char as TokenKind;
       offset++;

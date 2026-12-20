@@ -1,52 +1,123 @@
-import type { Expression, Program, TypeName } from "./ast.js";
+import type { Expression, FunctionDeclaration, Program, TypeName } from "./ast.js";
 import { DiagnosticError } from "./diagnostics.js";
 
-// The branded result makes the emission boundary explicit: only checked programs enter it.
-declare const checked: unique symbol;
-export type CheckedProgram = Program & { readonly [checked]: true };
+const checked: unique symbol = Symbol("checked program");
+export type CheckedProgram = Program & {
+  readonly [checked]: true;
+  readonly signatures: ReadonlyMap<string, FunctionDeclaration>;
+};
+type Call = Extract<Expression, { kind: "call" }>;
+
+export function linkerSymbol(declaration: FunctionDeclaration): string {
+  if (declaration.kind === "extern") return declaration.name;
+  if (declaration.name === "main" || declaration.exported) return `elyn_${declaration.name}`;
+  return `__elyn_fn_${declaration.name}`;
+}
 
 export function analyze(program: Program, filename: string): CheckedProgram {
-  const locals = new Set<string>();
+  const signatures = new Map<string, FunctionDeclaration>();
+  const graph = new Map<string, Call[]>();
   function checkType(type: TypeName): void {
     if (type.name !== "i32") {
-      throw new DiagnosticError(filename, type.position, `unsupported type '${type.name}'; M0 supports only i32`);
+      throw new DiagnosticError(filename, type.position, `unsupported type '${type.name}'; only i32 is supported`);
     }
   }
-  function checkExpression(expression: Expression): void {
-    switch (expression.kind) {
-      case "integer": return;
-      case "reference":
-        if (!locals.has(expression.name)) {
-          throw new DiagnosticError(filename, expression.position, `unknown local '${expression.name}' (locals must be declared before use)`);
-        }
-        return;
-      case "negate": checkExpression(expression.operand); return;
-      case "binary": checkExpression(expression.left); checkExpression(expression.right); return;
+  // First collect and validate every signature, independent of declaration order.
+  for (const declaration of program.functions) {
+    if (declaration.name.startsWith("elyn_") || declaration.name.startsWith("__elyn_")) {
+      throw new DiagnosticError(filename, declaration.position, `reserved symbol prefix in function name '${declaration.name}'`);
     }
-  }
-  if (program.name !== "main") {
-    throw new DiagnosticError(filename, program.position, "M0 requires the entry function 'main'");
-  }
-  checkType(program.returnType);
-  let returned = false;
-  for (const statement of program.statements) {
-    if (returned) {
-      throw new DiagnosticError(filename, statement.position, "unreachable statement after return");
+    const previous = signatures.get(declaration.name);
+    if (previous) {
+      const same = previous.kind === declaration.kind && previous.returnType.name === declaration.returnType.name
+        && previous.parameters.length === declaration.parameters.length
+        && previous.parameters.every((parameter, index) => parameter.type.name === declaration.parameters[index]!.type.name);
+      throw new DiagnosticError(filename, declaration.position, `${same ? "duplicate" : "conflicting"} function declaration '${declaration.name}'`);
     }
-    if (statement.kind === "let") {
-      checkType(statement.type);
-      if (locals.has(statement.name)) {
-        throw new DiagnosticError(filename, statement.position, `duplicate local declaration '${statement.name}'`);
+    checkType(declaration.returnType);
+    const parameters = new Set<string>();
+    for (const parameter of declaration.parameters) {
+      checkType(parameter.type);
+      if (parameters.has(parameter.name)) {
+        throw new DiagnosticError(filename, parameter.position, `duplicate parameter '${parameter.name}'`);
       }
-      checkExpression(statement.initializer);
-      locals.add(statement.name);
-    } else {
-      checkExpression(statement.expression);
-      returned = true;
+      parameters.add(parameter.name);
+    }
+    signatures.set(declaration.name, declaration);
+  }
+  const entry = signatures.get("main");
+  if (!entry) throw new DiagnosticError(filename, program.position, "program requires the entry function 'main'");
+  if (entry.kind === "extern") throw new DiagnosticError(filename, entry.position, "'main' must be defined, not extern");
+  if (entry.parameters.length !== 0) throw new DiagnosticError(filename, entry.position, "'main' must have no parameters");
+
+  for (const declaration of program.functions) {
+    if (declaration.kind === "extern") continue;
+    const locals = new Set(declaration.parameters.map(parameter => parameter.name));
+    const calls: Call[] = [];
+    graph.set(declaration.name, calls);
+    function checkExpression(expression: Expression): void {
+      switch (expression.kind) {
+        case "integer": return;
+        case "reference":
+          if (!locals.has(expression.name)) {
+            throw new DiagnosticError(filename, expression.position, `unknown local '${expression.name}' (locals must be declared before use)`);
+          }
+          return;
+        case "negate": checkExpression(expression.operand); return;
+        case "binary": checkExpression(expression.left); checkExpression(expression.right); return;
+        case "call": {
+          const callee = signatures.get(expression.name);
+          if (!callee) throw new DiagnosticError(filename, expression.position, `undefined function '${expression.name}'`);
+          if (expression.arguments.length !== callee.parameters.length) {
+            throw new DiagnosticError(filename, expression.position,
+              `function '${expression.name}' expects ${callee.parameters.length} argument(s), received ${expression.arguments.length}`);
+          }
+          for (const argument of expression.arguments) checkExpression(argument);
+          calls.push(expression);
+          return;
+        }
+      }
+    }
+    let returned = false;
+    for (const statement of declaration.statements) {
+      if (returned) throw new DiagnosticError(filename, statement.position, "unreachable statement after return");
+      if (statement.kind === "let") {
+        checkType(statement.type);
+        if (locals.has(statement.name)) {
+          throw new DiagnosticError(filename, statement.position, `duplicate local declaration '${statement.name}' (including parameters)`);
+        }
+        checkExpression(statement.initializer);
+        locals.add(statement.name);
+      } else {
+        checkExpression(statement.expression);
+        returned = true;
+      }
+    }
+    if (!returned) throw new DiagnosticError(filename, declaration.position, `function '${declaration.name}' must return an i32 value`);
+  }
+  // Iterative DFS: long acyclic function chains must not overflow the JS stack.
+  const states = new Map<string, "visiting" | "visited">();
+  for (const name of graph.keys()) {
+    if (states.has(name)) continue;
+    const stack = [{ name, next: 0 }];
+    states.set(name, "visiting");
+    while (stack.length !== 0) {
+      const frame = stack[stack.length - 1]!;
+      const edge = graph.get(frame.name)![frame.next++];
+      if (!edge) {
+        states.set(frame.name, "visited");
+        stack.pop();
+        continue;
+      }
+      if (signatures.get(edge.name)!.kind === "extern") continue;
+      if (states.get(edge.name) === "visiting") {
+        throw new DiagnosticError(filename, edge.position, `recursive calls are not supported in M1: '${frame.name}' -> '${edge.name}' closes a cycle`);
+      }
+      if (states.get(edge.name) !== "visited") {
+        states.set(edge.name, "visiting");
+        stack.push({ name: edge.name, next: 0 });
+      }
     }
   }
-  if (!returned) {
-    throw new DiagnosticError(filename, program.position, "function 'main' must return an i32 value");
-  }
-  return program as CheckedProgram;
+  return { ...program, signatures, [checked]: true };
 }

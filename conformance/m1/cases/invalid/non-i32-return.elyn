@@ -1,0 +1,2 @@
+extern fn c_f() -> void;
+fn main() -> i32 { return c_f(); }

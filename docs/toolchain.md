@@ -1,4 +1,4 @@
-# Pinned M0 toolchain
+# Pinned native compiler toolchain
 
 ELYN is experimental, created by Ali Raed. `toolchain.lock.json`, `.node-version`
 and `package-lock.json` record the development toolchain:
@@ -79,6 +79,12 @@ The 38 independent conformance cases exercise the actual compiler as a separate
 process. The runner's 15 self-tests are additional runner checks and are not
 counted as language acceptance cases.
 
+M1 retains the same verified compiler toolchain pins as M0; no new native
+runtime or compiler dependency is introduced. Python 3.10+ (stdlib only) drives
+the existing M0 corpus and independent M1 acceptance. The M1 ABI/recursion
+rules and every acceptance command are documented in the
+[language specification](language.md) and [example guide](../examples/m1/README.md).
+
 `npm run verify` checks exact Node/npm/TypeScript/LLVM versions before running
 tests. The CLI itself permits other tool versions to run, but those are outside
 the pinned M0 verification contract. `npm test` runs all tests without the
@@ -108,12 +114,15 @@ The ELYN object does not depend on that runtime or on Node.js.
 
 GitHub Actions pins checkout/setup-node/upload-artifact by commit and runs on
 `windows-2025` and `ubuntu-24.04`. Each job installs the locked npm dependencies
-and its checksum-pinned LLVM archive, runs all 91 compiler/native tests, and
+and its checksum-pinned LLVM archive, runs all compiler/native tests, and
 uses `node scripts/verify-example.mjs` to compile, link, execute and assert exact
-`42` output. Linux additionally runs all independent conformance cases and
-runner self-tests. Logs, the example and JSON evidence are retained as workflow
+`42` output. Both hosts run the 42-case independent M1 corpus, its 11 runner
+self-tests, and all four M1 examples at O0/O2. Linux additionally runs the
+unchanged 38-case M0 corpus and its 15 runner self-tests. Logs, examples, native
+artifacts and JSON evidence are retained as workflow
 artifacts for 14 days. The workflow requires network access for pinned downloads;
-actual run results are recorded in [verification.md](verification.md).
+actual run results are recorded in [M1 verification](m1-verification.md), with
+the historical M0 baseline in [verification.md](verification.md).
 
 The full native workflow runs for pull requests, pushes to `main`, and manual
 dispatches. Feature-branch pushes are tested through their pull request.

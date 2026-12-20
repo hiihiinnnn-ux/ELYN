@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "elyn-call",
+      "source": "elyn-call.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "harness.c"
+    },
+    {
+      "id": "c-calls-export",
+      "source": "exported.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "export-harness.c",
+      "exports": [
+        "elyn_main",
+        "elyn_add"
+      ]
+    },
+    {
+      "id": "elyn-calls-c",
+      "source": "c-helper.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "harness.c",
+      "helpers": [
+        "c-helper.c"
+      ],
+      "imports": [
+        "c_add_two"
+      ]
+    },
+    {
+      "id": "nested-wrapping",
+      "source": "nested-wrapping.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "harness.c"
+    }
+  ]
+}
