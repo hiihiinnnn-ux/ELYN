@@ -1,0 +1,137 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}"
+  },
+  "tasks": [
+    {
+      "label": "ELYN: Build compiler",
+      "type": "shell",
+      "command": "npm",
+      "windows": {
+        "command": "npm.cmd"
+      },
+      "args": [
+        "run",
+        "build"
+      ],
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "ELYN: Prepare output directory",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "-e",
+        "require('node:fs').mkdirSync('build', { recursive: true })"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "ELYN: Check current file",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/dist/cli/main.js",
+        "check",
+        "${file}"
+      ],
+      "dependsOn": "ELYN: Build compiler",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": {
+        "owner": "elyn",
+        "source": "ELYN",
+        "severity": "error",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+): error: (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    },
+    {
+      "label": "ELYN: Emit LLVM current file",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/dist/cli/main.js",
+        "build",
+        "${file}",
+        "--emit",
+        "llvm",
+        "-o",
+        "${workspaceFolder}/build/${fileBasenameNoExtension}.ll"
+      ],
+      "dependsOn": [
+        "ELYN: Build compiler",
+        "ELYN: Prepare output directory"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": {
+        "owner": "elyn",
+        "source": "ELYN",
+        "severity": "error",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+): error: (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    },
+    {
+      "label": "ELYN: Emit native object current file",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/dist/cli/main.js",
+        "build",
+        "${file}",
+        "--emit",
+        "obj",
+        "-o",
+        "${workspaceFolder}/build/${fileBasenameNoExtension}.o"
+      ],
+      "dependsOn": [
+        "ELYN: Build compiler",
+        "ELYN: Prepare output directory"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": {
+        "owner": "elyn",
+        "source": "ELYN",
+        "severity": "error",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+): error: (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    },
+    {
+      "label": "ELYN: Run bundled native example",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/scripts/verify-example.mjs"
+      ],
+      "dependsOn": [
+        "ELYN: Build compiler",
+        "ELYN: Prepare output directory"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

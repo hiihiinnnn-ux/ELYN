@@ -4,6 +4,11 @@ ELYN is an experimental systems programming language created by **Ali Raed**.
 M0 is a small native compiler foundation. Kernel development is a future design
 goal; this release does not implement a kernel or a freestanding environment.
 
+**Start here:** [Windows + VS Code, العربية](docs/tutorials/windows-vscode.ar.md)
+· [English walkthrough](docs/tutorials/windows-vscode.en.md).
+The guides cover installation, your first `.elyn` file, native execution,
+GitHub and the included VS Code tasks.
+
 The compiler and CLI are written in TypeScript and run on Node.js during
 development. **ELYN programs compile to textual LLVM IR and native object files,
 not JavaScript.** Generated programs require neither Node.js nor a JavaScript
