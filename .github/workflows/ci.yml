@@ -1,0 +1,80 @@
+name: ELYN M0
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: elyn-m0-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Native M0 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Pin npm
+        run: npm install --global npm@12.2.1 --ignore-scripts
+      - name: Install locked development dependencies
+        run: npm ci --ignore-scripts
+      - name: Set up checksum-pinned portable LLVM on Windows
+        if: runner.os == 'Windows'
+        run: ./scripts/setup-llvm.ps1
+      - name: Set up checksum-pinned portable LLVM on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bash scripts/setup-llvm.sh
+          echo "ELYN_LLVM_BIN=$GITHUB_WORKSPACE/.tools/llvm-21.1.8-linux-x64/bin" >> "$GITHUB_ENV"
+      - name: Create verification output directory
+        run: New-Item -ItemType Directory -Force build | Out-Null
+      - name: Build, verify LLVM and execute native tests
+        run: |
+          npm run verify 2>&1 | Tee-Object -FilePath build/verification.log
+          exit $LASTEXITCODE
+      - name: Build and execute the public example
+        run: node scripts/verify-example.mjs
+      - name: Run independent conformance runner self-tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python3 -m unittest discover -s conformance/tests -v
+      - name: Run all independent M0 conformance cases natively
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 conformance/run.py --compiler node dist/cli/main.js \
+            --llvm-as "$ELYN_LLVM_BIN/llvm-as" --cc "$ELYN_LLVM_BIN/clang" \
+            --report build/conformance-native.json
+      - name: Retain verification logs and native example
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: m0-${{ runner.os }}-${{ github.sha }}
+          retention-days: 14
+          path: |
+            build/verification.log
+            build/native-example.json
+            build/conformance-native.json
+            build/answer.ll
+            build/answer.bc
+            build/answer.o
+            build/answer.exe
+            build/answer
