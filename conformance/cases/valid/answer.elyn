@@ -1,0 +1,4 @@
+fn main() -> i32 {
+    let value: i32 = 6 * 7;
+    return value;
+}
