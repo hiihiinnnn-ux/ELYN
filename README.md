@@ -1,6 +1,6 @@
-# ELYN — experimental native language
+# ELYN — native language
 
-ELYN is an experimental systems programming language created by **Ali Raed**.
+ELYN is a systems programming language created by **Ali Raed**.
 M0 is a small native compiler foundation. Kernel development is a future design
 goal; this release does not implement a kernel or a freestanding environment.
 
