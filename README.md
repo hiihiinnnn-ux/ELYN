@@ -1,8 +1,14 @@
-# ELYN — experimental native language
+# ELYN — native language
 
 ELYN is an experimental systems programming language created by **Ali Raed**.
 M1 adds small i32 functions and C interoperability to the M0 native compiler
 foundation. Kernel development remains a future design goal.
+
+**Start here:** [Windows + VS Code, العربية](docs/tutorials/windows-vscode.ar.md)
+· [English walkthrough](docs/tutorials/windows-vscode.en.md).
+The guides cover installation, your first `.elyn` file, native execution,
+GitHub and the included VS Code tasks. For M1 functions and C linkage, use the
+[four-example guide](examples/m1/README.md).
 
 The compiler/CLI are written in TypeScript and run on Node.js during development.
 **ELYN compiles to textual LLVM IR and native objects, not JavaScript.** Generated

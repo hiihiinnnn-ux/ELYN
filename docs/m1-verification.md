@@ -4,8 +4,9 @@ ELYN is experimental, created by Ali Raed. This branch implements the bounded
 M1 function/C interoperability milestone. Verification results below describe
 checks actually run; hosted native acceptance is pending the PR's Actions run.
 
-The branch starts at M0 main commit
-`2d862c71aedb87b9b4cda8b53a47745b58bfe31a`. The original 38 source cases,
+The branch includes current main commit
+`796ff343f59cef6586abee33a762350e655b8173`, preserving its Windows tutorial and
+VS Code task additions. The original 38 source cases,
 manifest, runner and runner self-tests are unchanged. All M0 Node tests remain;
 three former syntax rejections now assert entry-arity, duplicate-entry and
 recursive-call errors on the same invalid sources, and the AST shape assertion
