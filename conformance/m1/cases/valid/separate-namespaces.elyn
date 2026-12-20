@@ -1,0 +1,2 @@
+fn f(a: i32, b: i32) -> i32 { return a + b; }
+fn main() -> i32 { let f: i32 = 40; return f(f, 2); }

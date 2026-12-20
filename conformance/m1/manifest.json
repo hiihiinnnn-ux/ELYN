@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "forward-call",
+      "source": "cases/valid/forward-call.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "nested-calls",
+      "source": "cases/valid/nested-calls.elyn",
+      "kind": "valid",
+      "expected": 14
+    },
+    {
+      "id": "zero-parameters",
+      "source": "cases/valid/zero-parameters.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "separate-scopes",
+      "source": "cases/valid/separate-scopes.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "c-calls-export",
+      "source": "cases/valid/c-calls-export.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "support/export.c",
+      "exports": [
+        "elyn_main",
+        "elyn_add"
+      ]
+    },
+    {
+      "id": "export-wrap",
+      "source": "cases/valid/export-wrap.elyn",
+      "kind": "valid",
+      "expected": -2147483648,
+      "harness": "support/export-wrap.c",
+      "exports": [
+        "elyn_main",
+        "elyn_add"
+      ]
+    },
+    {
+      "id": "elyn-calls-c",
+      "source": "cases/valid/elyn-calls-c.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "helpers": [
+        "support/helpers.c"
+      ],
+      "imports": [
+        "c_add_two"
+      ]
+    },
+    {
+      "id": "eight-c-arguments",
+      "source": "cases/valid/eight-c-arguments.elyn",
+      "kind": "valid",
+      "expected": 204,
+      "helpers": [
+        "support/helpers.c"
+      ],
+      "imports": [
+        "c_weighted"
+      ]
+    },
+    {
+      "id": "eight-export-arguments",
+      "source": "cases/valid/eight-export-arguments.elyn",
+      "kind": "valid",
+      "expected": 204,
+      "harness": "support/export-eight.c",
+      "exports": [
+        "elyn_main",
+        "elyn_weighted"
+      ]
+    },
+    {
+      "id": "evaluation-order",
+      "source": "cases/valid/evaluation-order.elyn",
+      "kind": "valid",
+      "expected": 1234,
+      "helpers": [
+        "support/helpers.c"
+      ],
+      "imports": [
+        "c_mark",
+        "c_state"
+      ]
+    },
+    {
+      "id": "parameter-overflow",
+      "source": "cases/valid/parameter-overflow.elyn",
+      "kind": "valid",
+      "expected": -2147483648
+    },
+    {
+      "id": "multiply-precision",
+      "source": "cases/valid/multiply-precision.elyn",
+      "kind": "valid",
+      "expected": 1
+    },
+    {
+      "id": "nested-wrapping",
+      "source": "cases/valid/nested-wrapping.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "foreign-signed-roundtrip",
+      "source": "cases/valid/foreign-signed-roundtrip.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "helpers": [
+        "support/helpers.c"
+      ],
+      "imports": [
+        "c_identity"
+      ]
+    },
+    {
+      "id": "c-elyn-c-bridge",
+      "source": "cases/valid/c-elyn-c-bridge.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "support/bridge.c",
+      "helpers": [
+        "support/helpers.c"
+      ],
+      "exports": [
+        "elyn_main",
+        "elyn_bridge"
+      ],
+      "imports": [
+        "c_add_two"
+      ]
+    },
+    {
+      "id": "separate-namespaces",
+      "source": "cases/valid/separate-namespaces.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "contextual-names",
+      "source": "cases/valid/contextual-names.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "export-calls-entry",
+      "source": "cases/valid/export-calls-entry.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "support/entry-call.c",
+      "exports": [
+        "elyn_main",
+        "elyn_get_answer"
+      ]
+    },
+    {
+      "id": "prototype-like-functions",
+      "source": "cases/valid/prototype-like-functions.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "undefined-function",
+      "source": "cases/invalid/undefined-function.elyn",
+      "kind": "invalid",
+      "diagnostic": "undefined function"
+    },
+    {
+      "id": "duplicate-definition",
+      "source": "cases/invalid/duplicate-definition.elyn",
+      "kind": "invalid",
+      "diagnostic": "duplicate function declaration"
+    },
+    {
+      "id": "conflicting-arity",
+      "source": "cases/invalid/conflicting-arity.elyn",
+      "kind": "invalid",
+      "diagnostic": "conflicting function declaration"
+    },
+    {
+      "id": "duplicate-extern",
+      "source": "cases/invalid/duplicate-extern.elyn",
+      "kind": "invalid",
+      "diagnostic": "duplicate function declaration"
+    },
+    {
+      "id": "extern-definition",
+      "source": "cases/invalid/extern-definition.elyn",
+      "kind": "invalid",
+      "diagnostic": "conflicting function declaration"
+    },
+    {
+      "id": "too-few-arguments",
+      "source": "cases/invalid/too-few-arguments.elyn",
+      "kind": "invalid",
+      "diagnostic": "expects 2 argument"
+    },
+    {
+      "id": "too-many-arguments",
+      "source": "cases/invalid/too-many-arguments.elyn",
+      "kind": "invalid",
+      "diagnostic": "expects 2 argument"
+    },
+    {
+      "id": "non-i32-parameter",
+      "source": "cases/invalid/non-i32-parameter.elyn",
+      "kind": "invalid",
+      "diagnostic": "unsupported type 'bool'"
+    },
+    {
+      "id": "string-argument",
+      "source": "cases/invalid/string-argument.elyn",
+      "kind": "invalid",
+      "diagnostic": "unsupported character"
+    },
+    {
+      "id": "non-i32-argument",
+      "source": "cases/invalid/non-i32-argument.elyn",
+      "kind": "invalid",
+      "diagnostic": "unknown local 'true'"
+    },
+    {
+      "id": "duplicate-parameters",
+      "source": "cases/invalid/duplicate-parameters.elyn",
+      "kind": "invalid",
+      "diagnostic": "duplicate parameter"
+    },
+    {
+      "id": "parameter-rebinding",
+      "source": "cases/invalid/parameter-rebinding.elyn",
+      "kind": "invalid",
+      "diagnostic": "duplicate local declaration"
+    },
+    {
+      "id": "parameter-leak",
+      "source": "cases/invalid/parameter-leak.elyn",
+      "kind": "invalid",
+      "diagnostic": "unknown local 'x'"
+    },
+    {
+      "id": "binding-leak",
+      "source": "cases/invalid/binding-leak.elyn",
+      "kind": "invalid",
+      "diagnostic": "unknown local 'x'"
+    },
+    {
+      "id": "reserved-entry-symbol",
+      "source": "cases/invalid/reserved-entry-symbol.elyn",
+      "kind": "invalid",
+      "diagnostic": "reserved symbol prefix"
+    },
+    {
+      "id": "reserved-export-symbol",
+      "source": "cases/invalid/reserved-export-symbol.elyn",
+      "kind": "invalid",
+      "diagnostic": "reserved symbol prefix"
+    },
+    {
+      "id": "reserved-private-symbol",
+      "source": "cases/invalid/reserved-private-symbol.elyn",
+      "kind": "invalid",
+      "diagnostic": "reserved symbol prefix"
+    },
+    {
+      "id": "direct-recursion",
+      "source": "cases/invalid/direct-recursion.elyn",
+      "kind": "invalid",
+      "diagnostic": "recursive calls"
+    },
+    {
+      "id": "unused-mutual-recursion",
+      "source": "cases/invalid/unused-mutual-recursion.elyn",
+      "kind": "invalid",
+      "diagnostic": "recursive calls"
+    },
+    {
+      "id": "extern-entry",
+      "source": "cases/invalid/extern-entry.elyn",
+      "kind": "invalid",
+      "diagnostic": "'main' must be defined"
+    },
+    {
+      "id": "missing-helper-return",
+      "source": "cases/invalid/missing-helper-return.elyn",
+      "kind": "invalid",
+      "diagnostic": "function 'f' must return"
+    },
+    {
+      "id": "non-i32-return",
+      "source": "cases/invalid/non-i32-return.elyn",
+      "kind": "invalid",
+      "diagnostic": "unsupported type 'void'"
+    },
+    {
+      "id": "trailing-argument-comma",
+      "source": "cases/invalid/trailing-argument-comma.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected an integer"
+    }
+  ]
+}

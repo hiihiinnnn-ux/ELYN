@@ -1,7 +1,13 @@
-# M0 implementation and verification
+# ELYN compiler verification
+
+The current M1 candidate's actual results are recorded in
+[M1 verification](m1-verification.md). The following section preserves the
+historical M0 acceptance evidence.
+
+## M0 implementation and verification
 
 ELYN is experimental, created by Ali Raed. **M0 native acceptance passed on
-Windows x64 and Linux x64 in GitHub Actions on 2026-12-20.** M1 has not started.
+Windows x64 and Linux x64 in GitHub Actions on 2026-12-20.**
 
 The verified implementation commit is
 [`d239a4641553b94ca603599437660b24e062058a`](https://github.com/hiihiinnnn-ux/ELYN/commit/d239a4641553b94ca603599437660b24e062058a).
@@ -79,5 +85,5 @@ the now-successful hosted acceptance evidence.
 Verified targets are hosted Windows x64 and Linux x64. macOS, other
 architectures, freestanding targets and QEMU boot remain untested. M0 does not
 implement pointers, struct layout, a memory model, a standard library or a
-kernel. The bounded next milestone is [M1: small i32 functions and C
-interoperability](roadmap.md).
+kernel. The subsequent [M1 functions/C milestone](roadmap.md) has its own
+verification record linked above.

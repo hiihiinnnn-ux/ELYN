@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { check, compile } from "../compiler/index.js";
 import { resolveLLVMTool, runTool } from "../compiler/toolchain.js";
 
-const usage = `ELYN M0 (experimental) - created by Ali Raed
+const usage = `ELYN M1 (experimental) - created by Ali Raed
 Usage:
   elyn check <file>
   elyn build <file> --emit llvm -o <output.ll>

@@ -1,4 +1,4 @@
-name: ELYN M0
+name: ELYN M1
 
 on:
   push:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: elyn-m0-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  group: elyn-native-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   native:
-    name: Native M0 (${{ matrix.os }})
+    name: Native M1 (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +52,22 @@ jobs:
           exit $LASTEXITCODE
       - name: Build and execute the public example
         run: node scripts/verify-example.mjs
+      - name: Run M1 runner self-tests
+        run: python -m unittest discover -s conformance/m1/tests -v
+      - name: Run independent M1 conformance at O0 and O2
+        run: |
+          if ($IsWindows) {
+            $env:ELYN_LLVM_BIN = (Resolve-Path '.tools/clang+llvm-21.1.8-x86_64-pc-windows-msvc/bin').Path
+          }
+          python conformance/m1/run.py --compiler node dist/cli/main.js --report build/m1-native.json
+          exit $LASTEXITCODE
+      - name: Run all four M1 acceptance examples at O0 and O2
+        run: |
+          if ($IsWindows) {
+            $env:ELYN_LLVM_BIN = (Resolve-Path '.tools/clang+llvm-21.1.8-x86_64-pc-windows-msvc/bin').Path
+          }
+          python conformance/m1/run.py --compiler node dist/cli/main.js --manifest examples/m1/manifest.json --artifacts build/m1-examples --report build/m1-examples.json
+          exit $LASTEXITCODE
       - name: Run independent conformance runner self-tests
         if: runner.os == 'Linux'
         shell: bash
@@ -67,7 +83,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: m0-${{ runner.os }}-${{ github.sha }}
+          name: m1-${{ runner.os }}-${{ github.sha }}
           retention-days: 14
           path: |
             build/verification.log
@@ -78,3 +94,6 @@ jobs:
             build/answer.o
             build/answer.exe
             build/answer
+            build/m1-native.json
+            build/m1-examples.json
+            build/m1-examples/

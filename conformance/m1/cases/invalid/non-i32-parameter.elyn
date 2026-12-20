@@ -1,0 +1,2 @@
+fn f(value: bool) -> i32 { return 1; }
+fn main() -> i32 { return f(1); }

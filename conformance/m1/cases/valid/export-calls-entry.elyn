@@ -1,0 +1,2 @@
+export fn get_answer() -> i32 { return main(); }
+fn main() -> i32 { return 42; }

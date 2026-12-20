@@ -1,0 +1,4 @@
+extern fn c_mark(value: i32) -> i32;
+extern fn c_state() -> i32;
+fn add(a: i32, b: i32) -> i32 { return a + b; }
+fn main() -> i32 { let unused: i32 = add(c_mark(1), add(c_mark(2), c_mark(3))) + c_mark(4); return c_state(); }
