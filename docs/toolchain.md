@@ -114,3 +114,8 @@ uses `node scripts/verify-example.mjs` to compile, link, execute and assert exac
 runner self-tests. Logs, the example and JSON evidence are retained as workflow
 artifacts for 14 days. The workflow requires network access for pinned downloads;
 actual run results are recorded in [verification.md](verification.md).
+
+The full native workflow runs for pull requests, pushes to `main`, and manual
+dispatches. Feature-branch pushes are tested through their pull request.
+Concurrency groups include the event type so a PR run cannot cancel a push or
+manual run. Merges therefore receive a separate native verification on `main`.
