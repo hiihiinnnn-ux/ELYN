@@ -4,6 +4,13 @@ import { join } from "node:path";
 import test from "node:test";
 import { directory, program, root, runCLI } from "./helpers.js";
 
+test("version matches the package metadata without requiring LLVM", () => {
+  const metadata = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string };
+  const result = runCLI(["--version"], { ...process.env, ELYN_LLVM_BIN: join(root, "absent") });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, `ELYN ${metadata.version}\n`);
+});
+
 test("help identifies ELYN and the creator", () => {
   const result = runCLI(["--help"]);
   assert.equal(result.status, 0, result.stderr);
