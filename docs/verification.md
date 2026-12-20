@@ -1,6 +1,6 @@
 # ELYN compiler verification
 
-The current M1 candidate's actual results are recorded in
+The M1 functions/C interoperability results are recorded in
 [M1 verification](m1-verification.md). The following section preserves the
 historical M0 acceptance evidence.
 

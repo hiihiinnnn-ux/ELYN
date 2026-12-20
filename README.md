@@ -66,6 +66,11 @@ remains available as historical baseline evidence. The original development
 machine's Windows Application Control can block unsigned executable launches;
 its policy is left unchanged.
 
+Hosted [M1 acceptance](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276)
+passed 137 Node tests and all 42 independent M1 cases on each platform. Every
+public example printed `42` at both levels on both hosts. The unchanged M0
+corpus also passed all 38 native cases on Linux.
+
 The CLI contract is preserved:
 
 ```text

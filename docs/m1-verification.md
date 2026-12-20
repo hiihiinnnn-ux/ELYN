@@ -1,8 +1,29 @@
 # M1 verification
 
 ELYN is experimental, created by Ali Raed. This branch implements the bounded
-M1 function/C interoperability milestone. Verification results below describe
-checks actually run; hosted native acceptance is pending the PR's Actions run.
+M1 function/C interoperability milestone. **Native M1 acceptance passed on both
+Windows x64 and Linux x64 in GitHub Actions on 2026-12-20.**
+
+Verified implementation: [`d7ef58344e470e81261b091ec9cbf4e7131c7dbd`](https://github.com/hiihiinnnn-ux/ELYN/commit/d7ef58344e470e81261b091ec9cbf4e7131c7dbd).
+The [complete hosted run](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276)
+and [independent M0 runner check](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169231)
+finished successfully. The pinned toolchain remains Node 26.13.0, npm 12.2.1,
+TypeScript 5.9.3 and LLVM 21.1.8.
+
+| Hosted verification | Windows 2025 x64 | Ubuntu 24.04 x64 |
+| --- | --- | --- |
+| Locked install, strict build, toolchain pins | Passed | Passed |
+| Complete Node compiler/CLI/LLVM/native suite | **137 passed, 0 failed, 0 skipped** | **137 passed, 0 failed, 0 skipped** |
+| Independent M1 cases (19 valid, 23 invalid) | **42/42 passed, native mode** | **42/42 passed, native mode** |
+| Four public examples | **4/4 passed; every O0/O2 output `42`** | **4/4 passed; every O0/O2 output `42`** |
+| M1 runner self-tests | **11 passed** | **11 passed** |
+| Unchanged M0 corpus | Existing Linux gate retained | **38/38 passed, native mode** |
+| Original M0 runner self-tests | Existing Linux gate retained | **15 passed** |
+
+Direct job logs: [Windows](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276/job/156361641178),
+[Linux](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276/job/156361641456).
+All valid M1 programs and examples execute at both O0 and O2, including matching
+LLVM optimization, backend optimization and C harness/provider optimization.
 
 The branch includes current main commit
 `796ff343f59cef6586abee33a762350e655b8173`, preserving its Windows tutorial and
@@ -22,12 +43,12 @@ accesses the new module function list.
 | Independent M1 corpus, codegen/link mode | 42/42 passed at O0/O2 |
 | Four examples, codegen/link mode | 4/4 passed at O0/O2 |
 | M1 runner self-tests | 11 passed |
-| Hosted Windows/Linux native suite and examples | Pending |
+| Hosted Windows/Linux native suite and examples | Passed; see hosted evidence above |
 
 Local codegen modes verify and link artifacts but do not execute them. The
 original machine's Windows Application Control restrictions are not changed.
-Complete native acceptance must be established independently on permitted
-hosted Windows and Linux x64 runners, including O0/O2 for every M1 example.
+Complete native acceptance was established independently on permitted hosted
+Windows and Linux x64 runners, including O0/O2 for every M1 example.
 
 The hosted workflow retains every existing M0 test, executes all Node tests,
 and runs the M1 corpus (19 valid and 23 invalid programs) through the real CLI.
