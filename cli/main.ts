@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { check, compile } from "../compiler/index.js";
 import { resolveLLVMTool, runTool } from "../compiler/toolchain.js";
+import { resolveTarget } from "../compiler/targets.js";
 
 const usage = `ELYN M1 (experimental) - created by Ali Raed
 Usage:
@@ -11,6 +12,7 @@ Usage:
   elyn check <file>
   elyn build <file> --emit llvm -o <output.ll>
   elyn build <file> --emit obj -o <output.o>
+  Optional build target: --target host|i686-none-elf (default: host)
 `;
 
 function main(args: string[]): void {
@@ -29,6 +31,7 @@ function main(args: string[]): void {
   }
   let emit: "llvm" | "obj" | undefined;
   let output: string | undefined;
+  let targetName: string | undefined;
   if (command === "check") {
     if (options.length !== 0) throw new Error("'check' does not accept options\n" + usage);
   } else {
@@ -38,6 +41,7 @@ function main(args: string[]): void {
       if (!value || value.startsWith("-")) throw new Error(`missing value for '${option}'\n${usage}`);
       if (option === "--emit" && emit === undefined && (value === "llvm" || value === "obj")) emit = value;
       else if (option === "-o" && output === undefined) output = value;
+      else if (option === "--target" && targetName === undefined) targetName = value;
       else throw new Error(`invalid or duplicate option '${option} ${value}'\n${usage}`);
     }
     if (!emit || !output) throw new Error("'build' requires --emit llvm|obj and -o <output>\n" + usage);
@@ -50,7 +54,8 @@ function main(args: string[]): void {
     process.stdout.write(`${filename}: OK\n`);
     return;
   }
-  const ir = compile(source, filename);
+  const target = resolveTarget(targetName);
+  const ir = compile(source, filename, { target: target.name });
   // Stage next to the destination so a failed build leaves existing output intact.
   const outputPath = resolve(output!);
   const staging = mkdtempSync(join(dirname(outputPath), ".elyn-"));
@@ -66,7 +71,7 @@ function main(args: string[]): void {
       const bitcodeFile = join(scratch, "module.bc");
       writeFileSync(llvmFile, ir, "utf8");
       runTool(assembler, [llvmFile, "-o", bitcodeFile]);
-      runTool(llc, ["-filetype=obj", "-relocation-model=pic", bitcodeFile, "-o", artifact]);
+      runTool(llc, ["-filetype=obj", `-relocation-model=${target.relocation}`, ...target.llcArgs, bitcodeFile, "-o", artifact]);
     }
     renameSync(artifact, outputPath);
     process.stdout.write(`${output}: built ${emit}\n`);

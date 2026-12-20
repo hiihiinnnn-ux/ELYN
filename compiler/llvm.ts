@@ -1,18 +1,21 @@
 import type { Expression } from "./ast.js";
 import { linkerSymbol, type CheckedProgram } from "./semantic.js";
+import { resolveTarget, type TargetConfig } from "./targets.js";
 
-export function emitLLVM(program: CheckedProgram): string {
+export function emitLLVM(program: CheckedProgram, target: TargetConfig = resolveTarget()): string {
   const lines = ["; ELYN M1 - experimental native compiler by Ali Raed"];
+  if (target.dataLayout) lines.push(`target datalayout = "${target.dataLayout}"`);
+  if (target.triple) lines.push(`target triple = "${target.triple}"`);
   for (const declaration of program.functions) {
     if (declaration.kind === "extern") {
-      lines.push(`declare ccc i32 @${linkerSymbol(declaration)}(${declaration.parameters.map(() => "i32").join(", ")})`);
+      lines.push(`declare ccc i32 @${linkerSymbol(declaration)}(${declaration.parameters.map(() => "i32").join(", ")})${target.attributes}`);
     }
   }
   for (const declaration of program.functions) {
     if (declaration.kind === "extern") continue;
     const linkage = declaration.exported || declaration.name === "main" ? "" : "internal ";
     const parameters = declaration.parameters.map((_, index) => `i32 %p${index}`).join(", ");
-    lines.push(`define ${linkage}ccc i32 @${linkerSymbol(declaration)}(${parameters}) {`, "entry:");
+    lines.push(`define ${linkage}ccc i32 @${linkerSymbol(declaration)}(${parameters})${target.attributes} {`, "entry:");
     const locals = new Map(declaration.parameters.map((parameter, index) => [parameter.name, `%p${index}`]));
     let nextRegister = 0;
     function instruction(text: string): string {

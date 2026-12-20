@@ -1,0 +1,34 @@
+extern fn arch_debug_byte(value: i32) -> i32;
+extern fn arch_debug_i32(value: i32) -> i32;
+extern fn arch_panic_halt(code: i32) -> i32;
+
+fn banner() -> i32 {
+    let e: i32 = arch_debug_byte(69);
+    let l: i32 = arch_debug_byte(76);
+    let y: i32 = arch_debug_byte(89);
+    let n: i32 = arch_debug_byte(78);
+    return arch_debug_byte(10);
+}
+
+export fn kernel_page_bytes(pages: i32) -> i32 {
+    return pages * 4096;
+}
+
+export fn kernel_entry(boot_magic: i32) -> i32 {
+    let greeting: i32 = banner();
+    let magic: i32 = arch_debug_i32(boot_magic);
+    let stack_bytes: i32 = arch_debug_i32(kernel_page_bytes(4));
+    let status: i32 = 6 * 7;
+    let output: i32 = arch_debug_i32(status);
+    return status;
+}
+
+export fn kernel_panic(code: i32) -> i32 {
+    let marker: i32 = arch_debug_byte(33);
+    let output: i32 = arch_debug_i32(code);
+    return arch_panic_halt(code);
+}
+
+fn main() -> i32 {
+    return kernel_entry(732803074);
+}

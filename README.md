@@ -2,7 +2,9 @@
 
 ELYN is an experimental systems programming language created by **Ali Raed**.
 M1 adds small i32 functions and C interoperability to the M0 native compiler
-foundation. Kernel development remains a future design goal.
+foundation. The separate [K0 kernel experiment](kernel-demo/README.md) adds a
+freestanding i686 target, Multiboot startup and a small ELYN entry/panic demo.
+It is an early boot foundation; a usable kernel remains future work.
 
 **Windows download:** [Installer and portable ZIP](https://github.com/hiihiinnnn-ux/ELYN/releases/latest)
 · [Install and use the packaged compiler](docs/install-windows.md).
@@ -84,6 +86,7 @@ The CLI contract is preserved:
 elyn check <file>
 elyn build <file> --emit llvm -o <output.ll>
 elyn build <file> --emit obj -o <output.o>
+elyn build <file> --emit obj --target i686-none-elf -o <output.o>
 ```
 
 `npm run elyn --` invokes the built CLI. `check`/LLVM text emission need no LLVM
@@ -91,6 +94,15 @@ installation. Object builds require `llvm-as` and `llc`; C providers/harnesses
 are linked separately. Output directories must exist. Errors include source
 locations where applicable, use stderr and exit nonzero. There is no linker or
 package-manager subcommand.
+
+The optional `--target` defaults to `host`. `i686-none-elf` produces a 32-bit
+freestanding ELF object; it requires the separate startup, hardware hooks and
+linker script in `kernel-demo/` to boot. Build all normal/panic images at O0/O2
+with `npm run kernel:build` (`npm.cmd` on Windows). With QEMU installed,
+`npm run kernel:smoke` also asserts exact boot output ending in `42` and the
+panic path. See the [build/boot commands](kernel-demo/README.md),
+[target contract](docs/kernel-foundation.md) and
+[actual K0 verification](docs/kernel-verification.md).
 
 | Directory | Responsibility |
 | --- | --- |
@@ -101,7 +113,8 @@ package-manager subcommand.
 | `conformance/` | Unchanged 38-case M0 corpus/runner |
 | `conformance/m1/` | Independent 42-case M1 corpus, C fixtures and runner |
 | `docs/` | Language, architecture, setup, roadmap and verification |
-| `stdlib/`, `kernel-demo/` | Reserved for later milestones |
+| `kernel-demo/` | Experimental freestanding i686 ELYN entry, C hardware hooks, Assembly startup and linker script |
+| `stdlib/` | Reserved for a later milestone |
 
 `npm test` runs all Node tests; `npm run verify` also enforces toolchain pins.
 `npm run test:unit` checks compiler/CLI/function semantics without LLVM.
