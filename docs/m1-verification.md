@@ -4,9 +4,9 @@ ELYN is experimental, created by Ali Raed. This branch implements the bounded
 M1 function/C interoperability milestone. **Native M1 acceptance passed on both
 Windows x64 and Linux x64 in GitHub Actions on 2026-12-20.**
 
-Verified CI revision: [`d5aaee5f12ea63746c3e6519d7be2f058f5fd48e`](https://github.com/hiihiinnnn-ux/ELYN/commit/d5aaee5f12ea63746c3e6519d7be2f058f5fd48e), tested with the current main integration.
-The [complete hosted run](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921073)
-and [independent M0 runner check](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921108)
+Verified main commit: [`94aac95c613883fe164abf10a068bdcb5f9c79f1`](https://github.com/hiihiinnnn-ux/ELYN/commit/94aac95c613883fe164abf10a068bdcb5f9c79f1), which merged [M1 PR #5](https://github.com/hiihiinnnn-ux/ELYN/pull/5).
+The [complete post-merge hosted run](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254)
+and [independent M0 runner check](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325268)
 finished successfully. The pinned toolchain remains Node 26.13.0, npm 12.2.1,
 TypeScript 5.9.3 and LLVM 21.1.8.
 
@@ -20,12 +20,12 @@ TypeScript 5.9.3 and LLVM 21.1.8.
 | Unchanged M0 corpus | Existing Linux gate retained | **38/38 passed, native mode** |
 | Original M0 runner self-tests | Existing Linux gate retained | **15 passed** |
 
-Direct job logs: [Windows](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921073/job/156364021095),
-[Linux](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921073/job/156364021290).
+Direct job logs: [Windows](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254/job/156365296575),
+[Linux](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254/job/156365296884).
 All valid M1 programs and examples execute at both O0 and O2, including matching
 LLVM optimization, backend optimization and C harness/provider optimization.
 
-The branch includes current main commit
+M1 also incorporates upstream main commit
 `f9ee8c03e6366b7455e3f303dbd1a30268a8664f`, preserving its Windows tutorials,
 VS Code tasks, CLI version test and installer/portable-package work. The
 additional upstream [Windows package validation](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921084)

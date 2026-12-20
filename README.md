@@ -8,7 +8,7 @@ foundation. Kernel development remains a future design goal.
 · [Install and use the packaged compiler](docs/install-windows.md).
 Release packages include a private Node.js runtime; no global Node/npm is needed
 for source checking and LLVM text emission. Native toolchains remain separate.
-The `v0.0.1` release is the M0 compiler; build this source branch to use M1
+The `v0.0.1` release is the M0 compiler; build from source to use M1
 functions and C interoperability.
 
 **Start here:** [Windows + VS Code, العربية](docs/tutorials/windows-vscode.ar.md)
@@ -73,7 +73,7 @@ remains available as historical baseline evidence. The original development
 machine's Windows Application Control can block unsigned executable launches;
 its policy is left unchanged.
 
-Hosted [M1 acceptance](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921073)
+Hosted [M1 acceptance](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254)
 passed 138 Node tests and all 42 independent M1 cases on each platform. Every
 public example printed `42` at both levels on both hosts. The unchanged M0
 corpus also passed all 38 native cases on Linux.
