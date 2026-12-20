@@ -5,6 +5,8 @@ not an M0 capability.
 
 M0 provides the `i32` expression language, checked locals, returns, LLVM text,
 native objects, a C ABI export, CLI diagnostics, and an executable C harness.
+Its hosted native acceptance passed on Windows x64 and Linux x64; see
+[verification evidence](verification.md). M1 has not been implemented.
 
 **Next milestone M1: small functions and C interoperability.** Add named
 functions with explicitly typed `i32` parameters, calls, and `extern` C

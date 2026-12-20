@@ -57,6 +57,28 @@ $env:ELYN_LLVM_BIN = 'C:\path\to\LLVM\bin'
 npm.cmd run verify
 ```
 
+For Ubuntu 24.04 x64, install the platform C development headers/linker and use
+the separately checksum-pinned official Linux archive:
+
+```sh
+npm ci --ignore-scripts
+bash scripts/setup-llvm.sh
+export ELYN_LLVM_BIN="$PWD/.tools/llvm-21.1.8-linux-x64/bin"
+npm run verify
+node scripts/verify-example.mjs
+python3 -m unittest discover -s conformance/tests -v
+python3 conformance/run.py --compiler node dist/cli/main.js \
+  --llvm-as "$ELYN_LLVM_BIN/llvm-as" --cc "$ELYN_LLVM_BIN/clang" \
+  --report build/conformance-native.json
+```
+
+The Linux download is about 2.02 GB; extraction retains tools, Clang resources
+and shared libraries. Its pinned SHA-256 is
+`b3b7f2801d15d50736acea3c73982994d025b01c2f035b91ae3b49d1b575732b`.
+The 38 independent conformance cases exercise the actual compiler as a separate
+process. The runner's 15 self-tests are additional runner checks and are not
+counted as language acceptance cases.
+
 `npm run verify` checks exact Node/npm/TypeScript/LLVM versions before running
 tests. The CLI itself permits other tool versions to run, but those are outside
 the pinned M0 verification contract. `npm test` runs all tests without the
@@ -84,8 +106,11 @@ COFF on Windows, defined symbols include `T elyn_main`, and undefined-symbol
 output is empty. The linked C harness uses the host C runtime for `printf`.
 The ELYN object does not depend on that runtime or on Node.js.
 
-GitHub Actions pins checkout/setup-node by commit, installs the locked npm
-dependencies and checksum-pinned LLVM archive, runs `npm run verify`, and
-repeats the public example's compile/link/run sequence. The workflow requires
-network access for the pinned downloads; its hosted result must be checked
-separately after a push.
+GitHub Actions pins checkout/setup-node/upload-artifact by commit and runs on
+`windows-2025` and `ubuntu-24.04`. Each job installs the locked npm dependencies
+and its checksum-pinned LLVM archive, runs all 91 compiler/native tests, and
+uses `node scripts/verify-example.mjs` to compile, link, execute and assert exact
+`42` output. Linux additionally runs all independent conformance cases and
+runner self-tests. Logs, the example and JSON evidence are retained as workflow
+artifacts for 14 days. The workflow requires network access for pinned downloads;
+actual run results are recorded in [verification.md](verification.md).

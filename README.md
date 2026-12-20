@@ -41,19 +41,23 @@ or linked into a development environment. `check` and `--emit llvm` work without
 LLVM installed. Object generation requires `llvm-as` and `llc`. Output
 directories must already exist. Failures print an error to stderr and exit 1.
 
-For a Unix host with the pinned tools on `PATH`, use `npm ci`, `npm run verify`,
-the same CLI commands, then:
+For Ubuntu 24.04 x64 with the platform C development tools installed:
 
 ```sh
-clang examples/harness.c build/answer.o -o build/answer
-./build/answer
+npm ci --ignore-scripts
+bash scripts/setup-llvm.sh
+export ELYN_LLVM_BIN="$PWD/.tools/llvm-21.1.8-linux-x64/bin"
+npm run verify
+node scripts/verify-example.mjs
 ```
 
-The current local verification covers Windows x64; Unix support is not yet
-locally verified. GitHub Actions defines the same pinned Windows verification.
-Windows Application Control blocked some generated executable launches during
-local testing. The native example integration did print `42`, but full native
-acceptance remains incomplete; see [actual verification results](docs/verification.md).
+The example verifier prints `42` and records its observed output under `build/`.
+GitHub Actions passed all **91 tests on both Windows x64 and Linux x64**,
+including native execution at O0/O2. Both standalone examples printed `42`.
+Linux also passed all **38 independent conformance cases** and **15 runner
+self-tests**. See [verification results and run links](docs/verification.md).
+Windows Application Control still restricts unsigned executable launches on
+the original development machine; its policy was left unchanged.
 
 Repository layout:
 
@@ -63,6 +67,7 @@ Repository layout:
 | `cli/` | `check` and `build` entry point |
 | `examples/` | Executable ELYN sources and C ABI harness |
 | `tests/` | Compiler, CLI, LLVM verification and native integration tests |
+| `conformance/` | Independent black-box M0 corpus and runner |
 | `docs/` | [Language](docs/language.md), [architecture](docs/architecture.md), [toolchain](docs/toolchain.md), [roadmap](docs/roadmap.md) |
 | `stdlib/`, `kernel-demo/` | Reserved for later milestones |
 

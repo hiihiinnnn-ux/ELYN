@@ -15,8 +15,11 @@ Two tests compile a small C object to exercise the native execution pipeline.
 Passing these tests verifies the runner; it does **not** establish that ELYN
 compiles programs or that LLVM has verified ELYN output.
 
-No ELYN compiler was published when this suite was authored. Full conformance
-must be measured against an actual compiler build after M0 is available.
+The M0 compiler is now available in this repository. All **38 cases passed in
+native mode** against the real compiler with LLVM 21.1.8 on Ubuntu 24.04 x64:
+[hosted verification](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50647075691).
+The separate 15 runner self-tests also passed. This does not certify any kernel
+or freestanding target.
 
 ## Requirements
 
@@ -51,6 +54,16 @@ the actual JavaScript entry point produced by the M0 build:
 ```sh
 python3 conformance/run.py --compiler node path/to/built-cli.js --mode check
 python3 conformance/run.py --compiler node path/to/built-cli.js --llvm-as llvm-as-18 --cc clang-18
+```
+
+For the actual M0 compiler and its pinned Linux toolchain, after following
+[toolchain setup](../docs/toolchain.md):
+
+```sh
+python3 conformance/run.py --compiler node dist/cli/main.js --mode check
+python3 conformance/run.py --compiler node dist/cli/main.js \
+  --llvm-as "$ELYN_LLVM_BIN/llvm-as" --cc "$ELYN_LLVM_BIN/clang" \
+  --report build/conformance-native.json
 ```
 
 Use the LLVM version verified by the compiler project; the versioned commands
