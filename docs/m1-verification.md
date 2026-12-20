@@ -4,30 +4,33 @@ ELYN is experimental, created by Ali Raed. This branch implements the bounded
 M1 function/C interoperability milestone. **Native M1 acceptance passed on both
 Windows x64 and Linux x64 in GitHub Actions on 2026-12-20.**
 
-Verified implementation: [`d7ef58344e470e81261b091ec9cbf4e7131c7dbd`](https://github.com/hiihiinnnn-ux/ELYN/commit/d7ef58344e470e81261b091ec9cbf4e7131c7dbd).
-The [complete hosted run](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276)
-and [independent M0 runner check](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169231)
+Verified main commit: [`94aac95c613883fe164abf10a068bdcb5f9c79f1`](https://github.com/hiihiinnnn-ux/ELYN/commit/94aac95c613883fe164abf10a068bdcb5f9c79f1), which merged [M1 PR #5](https://github.com/hiihiinnnn-ux/ELYN/pull/5).
+The [complete post-merge hosted run](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254)
+and [independent M0 runner check](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325268)
 finished successfully. The pinned toolchain remains Node 26.13.0, npm 12.2.1,
 TypeScript 5.9.3 and LLVM 21.1.8.
 
 | Hosted verification | Windows 2025 x64 | Ubuntu 24.04 x64 |
 | --- | --- | --- |
 | Locked install, strict build, toolchain pins | Passed | Passed |
-| Complete Node compiler/CLI/LLVM/native suite | **137 passed, 0 failed, 0 skipped** | **137 passed, 0 failed, 0 skipped** |
+| Complete Node compiler/CLI/LLVM/native suite | **138 passed, 0 failed, 0 skipped** | **138 passed, 0 failed, 0 skipped** |
 | Independent M1 cases (19 valid, 23 invalid) | **42/42 passed, native mode** | **42/42 passed, native mode** |
 | Four public examples | **4/4 passed; every O0/O2 output `42`** | **4/4 passed; every O0/O2 output `42`** |
 | M1 runner self-tests | **11 passed** | **11 passed** |
 | Unchanged M0 corpus | Existing Linux gate retained | **38/38 passed, native mode** |
 | Original M0 runner self-tests | Existing Linux gate retained | **15 passed** |
 
-Direct job logs: [Windows](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276/job/156361641178),
-[Linux](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673169276/job/156361641456).
+Direct job logs: [Windows](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254/job/156365296575),
+[Linux](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50674325254/job/156365296884).
 All valid M1 programs and examples execute at both O0 and O2, including matching
 LLVM optimization, backend optimization and C harness/provider optimization.
 
-The branch includes current main commit
-`796ff343f59cef6586abee33a762350e655b8173`, preserving its Windows tutorial and
-VS Code task additions. The original 38 source cases,
+M1 also incorporates upstream main commit
+`f9ee8c03e6366b7455e3f303dbd1a30268a8664f`, preserving its Windows tutorials,
+VS Code tasks, CLI version test and installer/portable-package work. The
+additional upstream [Windows package validation](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50673921084)
+passed portable/native execution, installer/uninstall and user-PATH checks.
+Release publishing is not performed by this PR. The original 38 source cases,
 manifest, runner and runner self-tests are unchanged. All M0 Node tests remain;
 three former syntax rejections now assert entry-arity, duplicate-entry and
 recursive-call errors on the same invalid sources, and the AST shape assertion
@@ -36,7 +39,7 @@ accesses the new module function list.
 | Local check on Windows x64 | Actual result |
 | --- | --- |
 | Strict TypeScript build | Passed |
-| Compiler/CLI/function tests | 91 passed, 0 failed, 0 skipped |
+| Compiler/CLI/function tests | 92 passed, 0 failed, 0 skipped |
 | LLVM/codegen/link tests | 22 passed, 0 failed, 0 skipped |
 | Unchanged M0 corpus, check mode | 38/38 passed |
 | Independent M1 corpus, check mode | 42/42 passed |
