@@ -1,0 +1,5 @@
+fn main() -> i32 {
+    let a: i32 = 3;
+    let aa: i32 = 7;
+    return aa - a;
+}

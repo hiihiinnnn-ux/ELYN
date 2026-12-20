@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "answer",
+      "source": "cases/valid/answer.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "zero",
+      "source": "cases/valid/zero.elyn",
+      "kind": "valid",
+      "expected": 0
+    },
+    {
+      "id": "negative",
+      "source": "cases/valid/negative.elyn",
+      "kind": "valid",
+      "expected": -42
+    },
+    {
+      "id": "precedence",
+      "source": "cases/valid/precedence.elyn",
+      "kind": "valid",
+      "expected": 14
+    },
+    {
+      "id": "parentheses",
+      "source": "cases/valid/parentheses.elyn",
+      "kind": "valid",
+      "expected": 20
+    },
+    {
+      "id": "left-associativity",
+      "source": "cases/valid/left-associativity.elyn",
+      "kind": "valid",
+      "expected": 12
+    },
+    {
+      "id": "unary-product",
+      "source": "cases/valid/unary-product.elyn",
+      "kind": "valid",
+      "expected": 21
+    },
+    {
+      "id": "unary-group",
+      "source": "cases/valid/unary-group.elyn",
+      "kind": "valid",
+      "expected": -20
+    },
+    {
+      "id": "double-negation",
+      "source": "cases/valid/double-negation.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "bindings",
+      "source": "cases/valid/bindings.elyn",
+      "kind": "valid",
+      "expected": 36
+    },
+    {
+      "id": "binding-snapshot",
+      "source": "cases/valid/binding-snapshot.elyn",
+      "kind": "valid",
+      "expected": 21
+    },
+    {
+      "id": "unused-binding",
+      "source": "cases/valid/unused-binding.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "max-i32",
+      "source": "cases/valid/max-i32.elyn",
+      "kind": "valid",
+      "expected": 2147483647
+    },
+    {
+      "id": "min-from-subtraction",
+      "source": "cases/valid/min-from-subtraction.elyn",
+      "kind": "valid",
+      "expected": -2147483648
+    },
+    {
+      "id": "wrap-add",
+      "source": "cases/valid/wrap-add.elyn",
+      "kind": "valid",
+      "expected": -2147483648
+    },
+    {
+      "id": "wrap-subtract",
+      "source": "cases/valid/wrap-subtract.elyn",
+      "kind": "valid",
+      "expected": 2147483647
+    },
+    {
+      "id": "wrap-multiply",
+      "source": "cases/valid/wrap-multiply.elyn",
+      "kind": "valid",
+      "expected": 0
+    },
+    {
+      "id": "wrap-negate-min",
+      "source": "cases/valid/wrap-negate-min.elyn",
+      "kind": "valid",
+      "expected": -2147483648
+    },
+    {
+      "id": "multiply-precision",
+      "source": "cases/valid/multiply-precision.elyn",
+      "kind": "valid",
+      "expected": 1
+    },
+    {
+      "id": "intermediate-wrap",
+      "source": "cases/valid/intermediate-wrap.elyn",
+      "kind": "valid",
+      "expected": 9
+    },
+    {
+      "id": "wide-signed-output",
+      "source": "cases/valid/wide-signed-output.elyn",
+      "kind": "valid",
+      "expected": 1234567890
+    },
+    {
+      "id": "identifier-boundaries",
+      "source": "cases/valid/identifier-boundaries.elyn",
+      "kind": "valid",
+      "expected": 4
+    },
+    {
+      "id": "undefined-name",
+      "source": "cases/invalid/undefined-name.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "use-before-declaration",
+      "source": "cases/invalid/use-before-declaration.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "duplicate-binding",
+      "source": "cases/invalid/duplicate-binding.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "self-reference",
+      "source": "cases/invalid/self-reference.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "missing-return",
+      "source": "cases/invalid/missing-return.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "return-without-value",
+      "source": "cases/invalid/return-without-value.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "wrong-local-type",
+      "source": "cases/invalid/wrong-local-type.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "wrong-return-type",
+      "source": "cases/invalid/wrong-return-type.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "missing-semicolon",
+      "source": "cases/invalid/missing-semicolon.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "unmatched-parenthesis",
+      "source": "cases/invalid/unmatched-parenthesis.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "missing-expression",
+      "source": "cases/invalid/missing-expression.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "unknown-character",
+      "source": "cases/invalid/unknown-character.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "missing-brace",
+      "source": "cases/invalid/missing-brace.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "trailing-token",
+      "source": "cases/invalid/trailing-token.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "unsupported-call",
+      "source": "cases/invalid/unsupported-call.elyn",
+      "kind": "invalid"
+    },
+    {
+      "id": "string-as-i32",
+      "source": "cases/invalid/string-as-i32.elyn",
+      "kind": "invalid"
+    }
+  ]
+}
