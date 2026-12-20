@@ -7,12 +7,18 @@ import { resolveLLVMTool, runTool } from "../compiler/toolchain.js";
 
 const usage = `ELYN M1 (experimental) - created by Ali Raed
 Usage:
+  elyn --version
   elyn check <file>
   elyn build <file> --emit llvm -o <output.ll>
   elyn build <file> --emit obj -o <output.o>
 `;
 
 function main(args: string[]): void {
+  if (args.length === 1 && args[0] === "--version") {
+    const metadata = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    process.stdout.write(`ELYN ${metadata.version}\n`);
+    return;
+  }
   if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
     process.stdout.write(usage);
     return;

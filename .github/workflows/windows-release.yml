@@ -1,0 +1,152 @@
+name: Windows package and release
+
+on:
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'scripts/package-windows.mjs'
+      - 'scripts/test-windows-*.ps1'
+      - 'scripts/test-user-path.ps1'
+      - '.github/workflows/windows-release.yml'
+      - 'cli/**'
+  push:
+    branches: [main]
+    paths:
+      - 'packaging/**'
+      - 'scripts/package-windows.mjs'
+      - 'scripts/test-windows-*.ps1'
+      - 'scripts/test-user-path.ps1'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag matching package.json, e.g. v0.0.1'
+        required: true
+        default: 'v0.0.1'
+        type: string
+      publish:
+        description: 'Publish the verified EXE and portable ZIP to GitHub Releases'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-package-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      artifact: ${{ steps.meta.outputs.artifact }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Validate version and requested tag
+        id: meta
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid release version' }
+          $tag = "v$version"
+          if ($env:REQUESTED_TAG -and $env:REQUESTED_TAG -ne $tag) { throw 'Tag must match package.json' }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "artifact=windows-package-$env:GITHUB_SHA" >> $env:GITHUB_OUTPUT
+      - name: Install locked dependencies and compile
+        run: |
+          npm install --global npm@12.2.1 --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:unit
+          exit $LASTEXITCODE
+      - name: Set up verified LLVM for native package tests
+        run: ./scripts/setup-llvm.ps1
+      - name: Stage compiler with its private Node runtime and license
+        run: node scripts/package-windows.mjs
+      - name: Test user PATH helper in disposable runner account
+        run: ./scripts/test-user-path.ps1
+      - name: Create and test portable ZIP
+        run: |
+          $name = 'ELYN-v${{ steps.meta.outputs.version }}-windows-x64'
+          Compress-Archive -Path "release/stage/$name/*" -DestinationPath "release/$name.zip"
+          $testDirectory = Join-Path $env:RUNNER_TEMP 'ELYN portable archive test'
+          Expand-Archive -LiteralPath "release/$name.zip" -DestinationPath $testDirectory
+          ./scripts/test-windows-package.ps1 -PackageDirectory $testDirectory
+      - name: Compile per-user Windows installer
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $compiler)) { throw 'Runner Inno Setup compiler was not found' }
+          $version = '${{ steps.meta.outputs.version }}'
+          $package = Join-Path $PWD "release/stage/ELYN-v$version-windows-x64"
+          $output = Join-Path $PWD 'release'
+          & $compiler "/DPackageDir=$package" "/DReleaseDir=$output" "/DAppVersion=$version" packaging/windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test installer and uninstall with native execution
+        run: |
+          ./scripts/test-windows-installer.ps1 -Installer (Join-Path $PWD 'release/ELYN-v${{ steps.meta.outputs.version }}-windows-x64-setup.exe')
+      - name: Write verification evidence and checksums
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          Copy-Item "docs/releases/v$version.md" release/RELEASE_NOTES.md
+          @{ version=$version; commit=$env:GITHUB_SHA; runtime=(node --version); portable='passed'; installer='passed'; uninstall='passed'; userPath='passed'; nativeOutput='42'; signed=$false } |
+            ConvertTo-Json | Set-Content release/package-verification.json -Encoding utf8
+          $files = @("ELYN-v$version-windows-x64.zip", "ELYN-v$version-windows-x64-setup.exe", 'package-verification.json', 'RELEASE_NOTES.md')
+          $lines = foreach ($name in $files) { $hash = (Get-FileHash -LiteralPath "release/$name" -Algorithm SHA256).Hash.ToLowerInvariant(); "$hash  $name" }
+          [IO.File]::WriteAllLines((Join-Path $PWD 'release/SHA256SUMS'), $lines, [Text.UTF8Encoding]::new($false))
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ${{ steps.meta.outputs.artifact }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.zip
+            release/SHA256SUMS
+            release/RELEASE_NOTES.md
+            release/package-verification.json
+
+  publish:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.package.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.package.outputs.version }}
+      ARTIFACT_NAME: ${{ needs.package.outputs.artifact }}
+    steps:
+      - name: Download this run's verified package
+        run: gh run download "$GITHUB_RUN_ID" --name "$ARTIFACT_NAME" --dir release
+      - name: Verify assets and publish a new release
+        working-directory: release
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace it."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" \
+            --title "ELYN $RELEASE_VERSION — Windows compiler" \
+            --notes-file RELEASE_NOTES.md \
+            "ELYN-v$RELEASE_VERSION-windows-x64-setup.exe" \
+            "ELYN-v$RELEASE_VERSION-windows-x64.zip" SHA256SUMS package-verification.json
