@@ -1,0 +1,22 @@
+{
+  "node": "26.13.0",
+  "npm": "12.2.1",
+  "typescript": "5.9.3",
+  "llvm": "21.1.8",
+  "windowsArchive": {
+    "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/clang%2Bllvm-21.1.8-x86_64-pc-windows-msvc.tar.xz",
+    "sha256": "749d22f565fcd5718dbed06512572d0e5353b502c03fe1f7f17ee8b8aca21a47",
+    "directory": "clang+llvm-21.1.8-x86_64-pc-windows-msvc"
+  },
+  "linuxArchive": {
+    "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/LLVM-21.1.8-Linux-X64.tar.xz",
+    "sha256": "b3b7f2801d15d50736acea3c73982994d025b01c2f035b91ae3b49d1b575732b",
+    "directory": "llvm-21.1.8-linux-x64"
+  },
+  "windowsNativeEnvironment": {
+    "msvcTools": "14.52.37025",
+    "cl": "19.52.37032",
+    "windowsSdk": "10.0.26100.0",
+    "target": "x86_64-pc-windows-msvc"
+  }
+}

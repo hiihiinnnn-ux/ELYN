@@ -1,0 +1,5 @@
+fn main() -> i32 {
+    let base: i32 = (2 + 3) * 8;
+    let offset: i32 = -(-2);
+    return base + offset;
+}
