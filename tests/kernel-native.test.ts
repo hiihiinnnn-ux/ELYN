@@ -56,6 +56,9 @@ test("kernel image validation rejects corrupt headers, unsafe mappings and runti
   const writableCode = Buffer.from(bytes);
   writableCode.writeUInt32LE(7, writableCode.readUInt32LE(28) + 24);
   assert.throws(() => verifyKernelImage(writableCode, symbols, ""), /writable executable/);
+  const oversized = Buffer.from(bytes);
+  oversized.writeUInt32LE(0x100001, oversized.readUInt32LE(28) + 20);
+  assert.throws(() => verifyKernelImage(oversized, symbols, ""), /reserved 1 to 2 MiB/);
   const entry = Buffer.from(bytes);
   entry.writeUInt32LE(0, 24);
   assert.throws(() => verifyKernelImage(entry, symbols, ""), /entry is not inside executable memory/);

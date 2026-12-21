@@ -40,8 +40,8 @@ export function verifyKernelImage(bytes: Buffer, definedSymbols: string, undefin
     const fileBytes = bytes.readUInt32LE(offset + 16);
     const memoryBytes = bytes.readUInt32LE(offset + 20);
     require((flags & 3) !== 3, "writable executable load segment");
-    require(address === physical && address >= 0x100000 && address + memoryBytes <= 32 * 1024 * 1024,
-      "load address outside the flat 1 MiB/32 MiB boot contract");
+    require(address === physical && address >= 0x100000 && address + memoryBytes <= 0x200000,
+      "load address outside the reserved 1 to 2 MiB kernel region");
     require(fileBytes <= memoryBytes && fileOffset + fileBytes <= bytes.length, "truncated load segment");
     loads.push({ address, memoryBytes, flags, offset: fileOffset, fileBytes });
   }
@@ -55,7 +55,8 @@ export function verifyKernelImage(bytes: Buffer, definedSymbols: string, undefin
     if (match) symbols.set(match[2]!, Number.parseInt(match[1]!, 16));
   }
   require(symbols.get("_start") === entry, "entry does not match _start");
-  for (const symbol of ["elyn_kernel_entry", "elyn_kernel_panic", "elyn_kernel_page_bytes", "elyn_main"]) {
+  for (const symbol of ["elyn_kernel_boot", "elyn_kernel_pages", "elyn_kernel_entry", "elyn_kernel_panic",
+    "elyn_kernel_page_bytes", "elyn_main"]) {
     require(symbols.has(symbol), `missing ELYN symbol ${symbol}`);
   }
   const bottom = symbols.get("__stack_bottom");

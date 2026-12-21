@@ -1,13 +1,15 @@
-# ELYN kernel foundation K0 (experimental)
+# ELYN kernel K1 (experimental)
 
 Created by **Ali Raed**. The kernel policy is in [kernel.elyn](kernel.elyn).
 This is a small 32-bit x86/Multiboot experiment, not a complete operating system.
-The [design and target contract](../docs/kernel-foundation.md) specify exactly
-which work is ELYN and which low-level work is supplied by C/Assembly.
+The [K1 memory map contract](../docs/kernel-memory.md) explains the parser,
+physical window, panic codes and verification. The [K0 design](../docs/kernel-foundation.md)
+records the original startup and target ABI.
 
-بداية تجريبية للكيرنل: منطق الدخول و`panic` مكتوب بلغة ELYN، وطبقة صغيرة
-بلغة C وAssembly تضبط المعالج والمكدس والإخراج. الهدف الحالي x86 ‏32-bit،
-ولا توجد إدارة ذاكرة أو مقاطعات أو scheduler أو دعم x86-64 بعد.
+تقرأ النواة خريطة الذاكرة التي يمرّرها محمّل الإقلاع، وتتحقق من السجلات
+وتحسب عدد الصفحات الكاملة بلغة ELYN. يشير السطر `P=` إلى عدد صفحات
+4 KiB ضمن النطاق المدعوم. الهدف تجريبي x86 ‏32-bit، وتخصيص الذاكرة
+والمقاطعات ما زالا ضمن العمل المستقبلي.
 
 From the repository root with the pinned LLVM 21.1.8 toolchain installed:
 
@@ -33,8 +35,8 @@ MMX/SSE/x87 and unwinding disabled. Host compilation remains the default.
 
 The build command produces `build/kernel-demo/O0/` and `O2/`, each containing:
 
-- `kernel.elf`: normal Multiboot entry into exported `elyn_kernel_entry`.
-- `kernel-panic.elf`: the same ELYN object with a boot stub invoking `elyn_kernel_panic(13)`.
+- `kernel.elf` passes EAX and EBX to `elyn_kernel_boot(magic, info)`.
+- `kernel-panic.elf` passes a null information address to the same entry to test the guard.
 - LLVM bitcode, native objects, symbol listings and full disassembly.
 
 `build-report.json` records exact LLVM versions and validated ELF metadata. It
@@ -61,26 +63,36 @@ required for the VM run. QEMU's exact installed version is retained in the
 report; its Ubuntu package revision is not pinned like LLVM. No host bootloader,
 system PATH or security policy is changed by these scripts.
 
-Expected normal debug-console output at each optimization level:
+The 32 MiB guest expects this debug-console output at each optimization level.
 
 ```text
 ELYN
 732803074
 16384
+P=7648
 42
 ```
 
-The panic image must print `!13` and a newline. The test validates both output
-and the `isa-debug-exit` status: normal 85, panic 27. Four successful runs are
-required: normal/panic at O0/O2. The independent `qemu-report.json` contains
+The 64 and 128 MiB guests expect `P=15840` and `P=32224` respectively. The
+panic image must print `!13` and a newline. The test validates both output
+and the `isa-debug-exit` status (normal 85, panic 27). All eight boots must
+pass across O0 and O2. The independent `qemu-report.json` contains
 actual output, status and executed command lines. Missing QEMU, a timeout,
 bad output or an unexpected exit status fails rather than being skipped.
 
 The hosted C model in `tests/host-model.c` uses stdio and returns from its fake
-halt hook. Its tests verify ELYN call policy only, never privileged I/O or boot.
+halt hook. `tests/maps.c` supplies synthetic records and checks page counts
+against 64-bit C arithmetic. Hosted tests exercise no privileged I/O.
+The [K1 verification record](../docs/kernel-memory.md) gives current results.
+
+## Historical K0 baseline
+
 The real shim under `arch/i686/` uses port instructions and a non-returning
 halt loop; it is linked only into the freestanding images.
 
-Local image building and verification passed on Windows. Local QEMU is absent;
-actual boot acceptance is pending the new Linux CI run. See
+All four normal/panic O0/O2 boots passed in
+[Linux QEMU/TCG acceptance](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50679538326/job/156381729847).
+Both Windows/Linux cross-builds and the hosted model tests passed. Local
+Windows image building passed, but local QEMU is absent and Windows Application
+Control blocks local unsigned hosted executables. See
 [verification](../docs/kernel-verification.md) for measured results and limits.

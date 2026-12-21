@@ -1,0 +1,9 @@
+fn bit_index(mask: i32) -> i32 {
+    var i: i32 = 0;
+    while (i < 32) {
+        if (mask & (1 << i)) { return i; }
+        i = i + 1;
+    }
+    return -1;
+}
+fn main() -> i32 { return bit_index(0x80000000) + bit_index(0); }

@@ -1,0 +1,4 @@
+fn align_up(address: i32) -> i32 {
+    return (address + 0xfff) & ~0xfff;
+}
+fn main() -> i32 { return align_up(0x0020af01); }

@@ -1,0 +1,5 @@
+fn main() -> i32 {
+    let top: i32 = 0x80000000;
+    return (top < 0) + (top <= -1) + (top != 0) + (top == -2147483648)
+        + (1 >= top) + (0 > top) + !top + !0;
+}

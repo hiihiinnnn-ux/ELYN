@@ -1,5 +1,8 @@
 # Kernel foundation K0 (experimental)
 
+This records the original K0 behavior at `714ee9d`. For the current boot
+entry, memory map, output and verification see [K1](kernel-memory.md).
+
 ELYN is created by Ali Raed. K0 is a small freestanding x86 experiment built
 on the existing M1 language, not a production operating system. Its initial
 target is 32-bit x86/Multiboot 1 so that the ELF can be boot-tested directly

@@ -21,14 +21,23 @@ export interface Program {
   readonly functions: readonly FunctionDeclaration[];
 }
 export type Statement =
-  | { readonly kind: "let"; readonly name: string; readonly position: Position;
+  | { readonly kind: "let" | "var"; readonly name: string; readonly position: Position;
       readonly type: TypeName; readonly initializer: Expression }
+  | { readonly kind: "assign"; readonly name: string; readonly position: Position; readonly expression: Expression }
+  | { readonly kind: "discard"; readonly position: Position; readonly expression: Expression }
+  | { readonly kind: "if"; readonly position: Position; readonly condition: Expression;
+      readonly then: readonly Statement[]; readonly otherwise: readonly Statement[] }
+  | { readonly kind: "while"; readonly position: Position; readonly condition: Expression;
+      readonly body: readonly Statement[] }
   | { readonly kind: "return"; readonly position: Position; readonly expression: Expression };
+
+export type BinaryOperator = "*" | "+" | "-" | "<<" | ">>" | ">>>" | "<" | ">" | "<=" | ">="
+  | "==" | "!=" | "&" | "^" | "|" | "&&" | "||";
 
 export type Expression =
   | { readonly kind: "integer"; readonly value: bigint; readonly position: Position }
   | { readonly kind: "reference"; readonly name: string; readonly position: Position }
   | { readonly kind: "call"; readonly name: string; readonly arguments: readonly Expression[]; readonly position: Position }
-  | { readonly kind: "negate"; readonly operand: Expression; readonly position: Position }
-  | { readonly kind: "binary"; readonly operator: "+" | "-" | "*";
+  | { readonly kind: "negate" | "complement" | "not"; readonly operand: Expression; readonly position: Position }
+  | { readonly kind: "binary"; readonly operator: BinaryOperator;
       readonly left: Expression; readonly right: Expression; readonly position: Position };

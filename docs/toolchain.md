@@ -129,15 +129,14 @@ dispatches. Feature-branch pushes are tested through their pull request.
 Concurrency groups include the event type so a PR run cannot cancel a push or
 manual run. Merges therefore receive a separate native verification on `main`.
 
-K0 uses the same pinned LLVM archive, including LLD and the disassembler; no
+K1 uses the same pinned LLVM archive, including LLD and the disassembler. No
 additional cross GCC, host C headers, CRT or 32-bit host libraries are needed
-for its freestanding image. Native tests probe the Clang layout;
-`npm run kernel:build` verifies/links both O0/O2 images and records exact tool
-versions. The separate
-QEMU/TCG acceptance requires `qemu-system-i386` (Ubuntu package
+for its freestanding image. Native tests probe the Clang layout.
+`npm run kernel:build` verifies and links all four images and records exact
+tool versions. QEMU/TCG acceptance requires `qemu-system-i386` (Ubuntu package
 `qemu-system-x86`), or an executable selected by `ELYN_QEMU`. QEMU is not
 included in the Windows compiler installer. Its distribution package is not
 pinned; the actual version and commands are recorded in `qemu-report.json`.
 CI installs QEMU only in its disposable Linux runner. The local Windows machine
 has no QEMU, so local cross-build success alone does not prove boot. See
-[K0 commands](../kernel-demo/README.md) and [verification](kernel-verification.md).
+[kernel commands](../kernel-demo/README.md) and [K1 verification](kernel-memory.md).

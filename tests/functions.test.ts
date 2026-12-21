@@ -93,7 +93,7 @@ const invalid: readonly [string, string, RegExp][] = [
   ["missing parameter type", "fn f(x) -> i32 { return x; }" + program("0"), /expected ":"/],
   ["trailing parameter comma", "fn f(x: i32,) -> i32 { return x; }" + program("0"), /expected parameter name/],
   ["trailing argument comma", helper + program("add(1, 2,)"), /expected an integer/],
-  ["call assignment", helper + "fn main() -> i32 { let x: i32 = 1; x = add(1, 2); return x; }", /expected 'let' or 'return'/],
+  ["call assignment", helper + "fn main() -> i32 { let x: i32 = 1; x = add(1, 2); return x; }", /cannot assign to immutable 'x'/],
 ];
 for (const [name, source, message] of invalid) {
   test(`M1 rejects ${name} with filename, line and column`, () => {

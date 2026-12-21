@@ -1,0 +1,11 @@
+fn choose(n: i32) -> i32 {
+    if (n) {
+        let result: i32 = 40;
+        return result;
+    } else {
+        var result: i32 = 3;
+        result = result - 1;
+        return result;
+    }
+}
+fn main() -> i32 { return choose(-1) + choose(0); }

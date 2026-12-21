@@ -1,6 +1,12 @@
-import type { Expression, FunctionDeclaration, Parameter, Program, Statement, TypeName } from "./ast.js";
+import type { BinaryOperator, Expression, FunctionDeclaration, Parameter, Program, Statement, TypeName } from "./ast.js";
 import { DiagnosticError } from "./diagnostics.js";
 import type { Token, TokenKind } from "./lexer.js";
+
+const precedence: Record<BinaryOperator, number> = {
+  "||": 1, "&&": 2, "|": 3, "^": 4, "&": 5, "==": 6, "!=": 6,
+  "<": 7, "<=": 7, ">": 7, ">=": 7, "<<": 8, ">>": 8, ">>>": 8,
+  "+": 9, "-": 9, "*": 10,
+};
 
 export function parse(tokens: readonly Token[], filename: string): Program {
   let cursor = 0;
@@ -9,7 +15,7 @@ export function parse(tokens: readonly Token[], filename: string): Program {
   function node<T extends Expression>(value: T): T {
     const depth = value.kind === "binary"
       ? 1 + Math.max(depths.get(value.left) ?? 1, depths.get(value.right) ?? 1)
-      : value.kind === "negate" ? 1 + (depths.get(value.operand) ?? 1)
+      : "operand" in value ? 1 + (depths.get(value.operand) ?? 1)
       : value.kind === "call" ? 1 + value.arguments.reduce((maximum, argument) => Math.max(maximum, depths.get(argument) ?? 1), 0) : 1;
     if (depth > 256) throw new DiagnosticError(filename, value.position, "expression exceeds depth limit of 256");
     depths.set(value, depth);
@@ -65,53 +71,76 @@ export function parse(tokens: readonly Token[], filename: string): Program {
       throw new DiagnosticError(filename, current().position, "expression exceeds nesting limit of 256");
     }
     try {
-      if (current().kind === "-") {
-        const token = take("-");
-        return node({ kind: "negate", operand: unary(), position: token.position });
+      const token = current();
+      if (token.kind === "-" || token.kind === "~" || token.kind === "!") {
+        cursor++;
+        const kind = token.kind === "-" ? "negate" : token.kind === "~" ? "complement" : "not";
+        return node({ kind, operand: unary(), position: token.position });
       }
       return primary();
     } finally {
       nesting--;
     }
   }
-  function product(): Expression {
+  function expression(minimum = 1): Expression {
     let left = unary();
-    while (current().kind === "*") {
-      const token = take("*");
-      left = node({ kind: "binary", operator: "*", left, right: unary(), position: token.position });
-    }
-    return left;
-  }
-  function expression(): Expression {
-    let left = product();
-    while (current().kind === "+" || current().kind === "-") {
+    while (true) {
       const token = current();
+      if (!Object.hasOwn(precedence, token.kind)) break;
+      const operator = token.kind as BinaryOperator;
+      const priority = precedence[operator];
+      if (priority < minimum) break;
       cursor++;
-      left = node({ kind: "binary", operator: token.kind as "+" | "-", left,
-        right: product(), position: token.position });
+      left = node({ kind: "binary", operator, left, right: expression(priority + 1), position: token.position });
     }
     return left;
   }
-  function body(): Statement[] {
+  function body(depth = 0): Statement[] {
+    if (depth > 128) throw new DiagnosticError(filename, current().position, "block nesting exceeds limit of 128");
     take("{");
     const statements: Statement[] = [];
     while (current().kind !== "}" && current().kind !== "eof") {
-      if (current().kind === "let") {
-        take("let");
+      const start = current();
+      // Contextual words stay legal as names in existing M0/M1 programs.
+      if (start.kind === "identifier" && tokens[cursor + 1]?.kind === "=") {
+        cursor++;
+        take("=");
+        const value = expression();
+        take(";");
+        statements.push({ kind: "assign", name: start.text, expression: value, position: start.position });
+      } else if (start.text === "if" || start.text === "while") {
+        cursor++;
+        take("(");
+        const condition = expression();
+        take(")");
+        const block = body(depth + 1);
+        if (start.text === "while") {
+          statements.push({ kind: "while", condition, body: block, position: start.position });
+        } else {
+          const hasElse = current().text === "else" && tokens[cursor + 1]?.kind === "{";
+          if (hasElse) cursor++;
+          statements.push({ kind: "if", condition, then: block, otherwise: hasElse ? body(depth + 1) : [], position: start.position });
+        }
+      } else if (start.kind === "let" || (start.text === "var" && tokens[cursor + 1]?.kind !== "(")) {
+        cursor++;
         const local = take("identifier", "local name");
         take(":");
         const type = typeName();
         take("=");
         const initializer = expression();
         take(";");
-        statements.push({ kind: "let", name: local.text, position: local.position, type, initializer });
+        statements.push({ kind: start.kind === "let" ? "let" : "var", name: local.text, position: local.position, type, initializer });
       } else if (current().kind === "return") {
         const token = take("return");
         const value = expression();
         take(";");
         statements.push({ kind: "return", expression: value, position: token.position });
+      } else if (start.kind === "identifier" && tokens[cursor + 1]?.kind === "(") {
+        const call = primary();
+        take(";");
+        statements.push({ kind: "discard", expression: call, position: start.position });
       } else {
-        throw new DiagnosticError(filename, current().position, "expected 'let' or 'return' statement");
+        throw new DiagnosticError(filename, start.position, "expected declaration, assignment, call, 'if', 'while' or 'return'");
       }
     }
     take("}");

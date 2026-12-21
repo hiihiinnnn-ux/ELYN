@@ -1,5 +1,9 @@
 # K0 kernel verification
 
+This is the historical K0 record. The [main run for 714ee9d](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50679933554)
+subsequently passed both hosted jobs and all four K0 boots. See
+[K1 verification](kernel-memory.md) for the current memory-map tests.
+
 Experimental ELYN, created by Ali Raed. This record distinguishes target/image
 checks, hosted models and actual virtual-machine boot. K0 targets 32-bit x86,
 not x86-64 or a complete kernel.
@@ -17,8 +21,8 @@ Local Windows results:
 | Multiboot offset/checksum and ELF entry | Passed |
 | 16 KiB aligned stack; RX/RW ELF segments | Passed |
 | Local QEMU boot | Not run: QEMU is not installed |
-| Hosted kernel hook-model tests | Pending CI; not boot evidence |
-| Linux QEMU/TCG normal/panic boot at O0/O2 | Pending CI |
+| Local hosted kernel hook-model execution | Both blocked by Windows Application Control |
+| Independent M1 corpus, local codegen-only mode | 42/42 passed; not native execution |
 
 The guest ELF has no host loader/CRT, Node runtime or unresolved library
 dependencies. Its C/Assembly hooks are explicit kernel implementation code.
