@@ -81,6 +81,9 @@ halt hook. Its tests verify ELYN call policy only, never privileged I/O or boot.
 The real shim under `arch/i686/` uses port instructions and a non-returning
 halt loop; it is linked only into the freestanding images.
 
-Local image building and verification passed on Windows. Local QEMU is absent;
-actual boot acceptance is pending the new Linux CI run. See
+All four normal/panic O0/O2 boots passed in
+[Linux QEMU/TCG acceptance](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50679538326/job/156381729847).
+Both Windows/Linux cross-builds and the hosted model tests passed. Local
+Windows image building passed, but local QEMU is absent and Windows Application
+Control blocks local unsigned hosted executables. See
 [verification](../docs/kernel-verification.md) for measured results and limits.
