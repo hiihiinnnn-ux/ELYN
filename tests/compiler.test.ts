@@ -64,16 +64,16 @@ const invalid: readonly [string, string, RegExp][] = [
   ["unclosed parentheses", program("(1 + 2"), /expected "\)"/],
   ["empty input", "", /expected "fn".*end of file/],
   ["division", program("4 / 2"), /unsupported character/],
-  ["comment", "// comment\n" + program("1"), /unsupported character/],
+  ["block comment", "/* comment */\n" + program("1"), /unsupported character/],
   ["float", program("1.5"), /unsupported character/],
-  ["hexadecimal", program("0xff"), /expected ";"/],
+  ["malformed hexadecimal", program("0xffz"), /invalid hexadecimal/],
   ["exponent", program("1e3"), /expected ";"/],
   ["entry function argument", "fn main(x: i32) -> i32 { return x; }", /'main' must have no parameters/],
   ["duplicate entry function", program("1") + "\n" + program("2"), /duplicate function declaration 'main'/],
   ["recursive entry call", program("main()"), /recursive calls are not supported/],
-  ["assignment", "fn main() -> i32 { let x: i32 = 1; x = 2; return x; }", /expected 'let' or 'return'/],
+  ["assignment", "fn main() -> i32 { let x: i32 = 1; x = 2; return x; }", /cannot assign to immutable 'x'/],
   ["unary plus", program("+1"), /expected an integer/],
-  ["block", "fn main() -> i32 { { return 1; } }", /expected 'let' or 'return'/],
+  ["block", "fn main() -> i32 { { return 1; } }", /expected declaration/],
 ];
 for (const [name, source, message] of invalid) {
   test(`rejects ${name} with a source location`, () => {

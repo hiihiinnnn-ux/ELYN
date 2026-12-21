@@ -1,4 +1,4 @@
-/* ELYN K0, created by Ali Raed. Multiboot 1 entry; no host OS startup. */
+/* ELYN K1, created by Ali Raed. Multiboot 1 entry. */
 .set MB_MAGIC, 0x1badb002
 .set MB_FLAGS, 0x00000003
 .set MB_BOOT_MAGIC, 0x2badb002
@@ -31,14 +31,15 @@ _start:
     movl $__stack_top, %esp
     andl $-16, %esp
     xorl %ebp, %ebp
-    subl $12, %esp
+    /* cdecl: padding + two i32 arguments, 16-byte aligned before call. */
+    subl $8, %esp
 #ifdef KERNEL_PANIC_TEST
-    pushl $13
-    call elyn_kernel_panic
+    pushl $0             /* Inject a missing boot record to test ELYN's guard. */
 #else
-    pushl %esi
-    call elyn_kernel_entry
+    pushl %ebx           /* Loader's Multiboot information address. */
 #endif
+    pushl %esi           /* Original EAX, preserved across segment setup. */
+    call elyn_kernel_boot
     addl $16, %esp
     movw $0xf4, %dx
     outl %eax, %dx

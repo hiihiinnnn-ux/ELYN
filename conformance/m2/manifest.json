@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "mask-precedence",
+      "source": "cases/valid/mask-precedence.elyn",
+      "kind": "valid",
+      "expected": 29
+    },
+    {
+      "id": "shift-counts",
+      "source": "cases/valid/shift-counts.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "signed-predicates",
+      "source": "cases/valid/signed-predicates.elyn",
+      "kind": "valid",
+      "expected": 7
+    },
+    {
+      "id": "align-page",
+      "source": "cases/valid/align-page.elyn",
+      "kind": "valid",
+      "expected": 2142208
+    },
+    {
+      "id": "hex-wrap",
+      "source": "cases/valid/hex-wrap.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "mutable-snapshot",
+      "source": "cases/valid/mutable-snapshot.elyn",
+      "kind": "valid",
+      "expected": -1
+    },
+    {
+      "id": "loop-return",
+      "source": "cases/valid/loop-return.elyn",
+      "kind": "valid",
+      "expected": 30
+    },
+    {
+      "id": "nested-loops",
+      "source": "cases/valid/nested-loops.elyn",
+      "kind": "valid",
+      "expected": 12
+    },
+    {
+      "id": "loop-stack",
+      "source": "cases/valid/loop-stack.elyn",
+      "kind": "valid",
+      "expected": 1000000
+    },
+    {
+      "id": "conditional-effects",
+      "source": "cases/valid/conditional-effects.elyn",
+      "kind": "valid",
+      "expected": 123456,
+      "helpers": [
+        "support/trace.c"
+      ],
+      "imports": [
+        "mark",
+        "trace"
+      ]
+    },
+    {
+      "id": "branch-locals",
+      "source": "cases/valid/branch-locals.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "logical-values",
+      "source": "cases/valid/logical-values.elyn",
+      "kind": "valid",
+      "expected": 3
+    },
+    {
+      "id": "branch-missing-return",
+      "source": "cases/invalid/branch-missing-return.elyn",
+      "kind": "invalid",
+      "diagnostic": "must return an i32"
+    },
+    {
+      "id": "loop-missing-return",
+      "source": "cases/invalid/loop-missing-return.elyn",
+      "kind": "invalid",
+      "diagnostic": "must return an i32"
+    },
+    {
+      "id": "unreachable-join",
+      "source": "cases/invalid/unreachable-join.elyn",
+      "kind": "invalid",
+      "diagnostic": "unreachable statement"
+    },
+    {
+      "id": "parameter-store",
+      "source": "cases/invalid/parameter-store.elyn",
+      "kind": "invalid",
+      "diagnostic": "cannot assign to immutable"
+    },
+    {
+      "id": "let-store",
+      "source": "cases/invalid/let-store.elyn",
+      "kind": "invalid",
+      "diagnostic": "cannot assign to immutable"
+    },
+    {
+      "id": "branch-leak",
+      "source": "cases/invalid/branch-leak.elyn",
+      "kind": "invalid",
+      "diagnostic": "unknown local 'x'"
+    },
+    {
+      "id": "var-shadow",
+      "source": "cases/invalid/var-shadow.elyn",
+      "kind": "invalid",
+      "diagnostic": "duplicate local declaration"
+    },
+    {
+      "id": "unselected-error",
+      "source": "cases/invalid/unselected-error.elyn",
+      "kind": "invalid",
+      "diagnostic": "undefined function"
+    },
+    {
+      "id": "bad-hex",
+      "source": "cases/invalid/bad-hex.elyn",
+      "kind": "invalid",
+      "diagnostic": "invalid hexadecimal"
+    },
+    {
+      "id": "loop-call-cycle",
+      "source": "cases/invalid/loop-call-cycle.elyn",
+      "kind": "invalid",
+      "diagnostic": "recursive calls"
+    }
+  ]
+}

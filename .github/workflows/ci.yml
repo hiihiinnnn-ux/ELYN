@@ -1,4 +1,4 @@
-name: ELYN M1
+name: ELYN native and kernel
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   native:
-    name: Native M1 (${{ matrix.os }})
+    name: Native and kernel (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -61,6 +61,8 @@ jobs:
           }
           python conformance/m1/run.py --compiler node dist/cli/main.js --report build/m1-native.json
           exit $LASTEXITCODE
+      - name: Run independent M2 systems cases at O0 and O2
+        run: python conformance/m1/run.py --compiler node dist/cli/main.js --manifest conformance/m2/manifest.json --report build/m2-native.json
       - name: Run all four M1 acceptance examples at O0 and O2
         run: |
           if ($IsWindows) {
@@ -88,14 +90,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86
           qemu-system-i386 --version
-      - name: Boot normal and panic kernels at O0 and O2
+      - name: Boot 32, 64 and 128 MiB guests and test missing boot information at O0 and O2
         if: runner.os == 'Linux'
         run: node scripts/test-kernel-qemu.mjs
       - name: Retain verification logs and native example
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: m1-${{ runner.os }}-${{ github.sha }}
+          name: elyn-${{ runner.os }}-${{ github.sha }}
           retention-days: 14
           path: |
             build/verification.log
@@ -107,6 +109,7 @@ jobs:
             build/answer.exe
             build/answer
             build/m1-native.json
+            build/m2-native.json
             build/m1-examples.json
             build/m1-examples/
             build/kernel-demo/

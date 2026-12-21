@@ -1,34 +1,111 @@
 extern fn arch_debug_byte(value: i32) -> i32;
 extern fn arch_debug_i32(value: i32) -> i32;
 extern fn arch_panic_halt(code: i32) -> i32;
+extern fn arch_low_word(address: i32) -> i32;
 
 fn banner() -> i32 {
-    let e: i32 = arch_debug_byte(69);
-    let l: i32 = arch_debug_byte(76);
-    let y: i32 = arch_debug_byte(89);
-    let n: i32 = arch_debug_byte(78);
+    arch_debug_byte(69);
+    arch_debug_byte(76);
+    arch_debug_byte(89);
+    arch_debug_byte(78);
     return arch_debug_byte(10);
 }
 
 export fn kernel_page_bytes(pages: i32) -> i32 {
-    return pages * 4096;
+    return pages << 12;
 }
 
+// Flip the sign bit to compare the unsigned words of a 64-bit address.
+fn below(a: i32, b: i32) -> i32 {
+    return (a ^ 0x80000000) < (b ^ 0x80000000);
+}
+
+// Whole 4 KiB frames in the intersection with [2 MiB, 4 GiB).
+fn whole_pages(base: i32, end: i32, end_hi: i32) -> i32 {
+    var first: i32 = base >>> 12;
+    if (base & 0xfff) { first = first + 1; }
+    if (first < 512) { first = 512; }
+    var limit: i32 = end >>> 12;
+    if (end_hi != 0) { limit = 1 << 20; }
+    if (limit <= first) { return 0; }
+    return limit - first;
+}
+
+// K1 accepts the low-memory Multiboot 1 layout used by QEMU's PC loader.
+// Return a negative diagnostic on failure. Never publish a partial count.
+export fn kernel_pages(info: i32) -> i32 {
+    if (info < 0x1000 || info > 0xa0000 - 52) { return -13; }
+    let flags: i32 = arch_low_word(info);
+    if ((flags & 0x40) == 0) { return -14; }
+    if ((flags & 8) && arch_low_word(info + 20) != 0) { return -15; }
+    let bytes: i32 = arch_low_word(info + 44);
+    let map: i32 = arch_low_word(info + 48);
+    if (bytes < 24 || bytes > 0x10000 || map < 0x1000 || map > 0xa0000 - bytes) { return -15; }
+    if (map < info + 52 && map + bytes > info) { return -15; }
+
+    var offset: i32 = 0;
+    var pages: i32 = 0;
+    var prev: i32 = 0;
+    var prev_hi: i32 = 0;
+    while (offset < bytes) {
+        let left: i32 = bytes - offset;
+        if (left < 24) { return -16; }
+        let record: i32 = map + offset;
+        // Size excludes its own four bytes. Skip any extension fields.
+        let size: i32 = arch_low_word(record);
+        if (size < 20 || size > left - 4) { return -16; }
+        let base: i32 = arch_low_word(record + 4);
+        let base_hi: i32 = arch_low_word(record + 8);
+        let length: i32 = arch_low_word(record + 12);
+        let length_hi: i32 = arch_low_word(record + 16);
+        let kind: i32 = arch_low_word(record + 20);
+        if ((length | length_hi) == 0) { return -17; }
+        if (below(base_hi, prev_hi) || (base_hi == prev_hi && below(base, prev))) { return -17; }
+        let end: i32 = base + length;
+        let sum_hi: i32 = base_hi + length_hi;
+        let end_hi: i32 = sum_hi + below(end, base);
+        if (below(sum_hi, base_hi) || below(end_hi, sum_hi)) { return -17; }
+        if (kind == 1 && base_hi == 0) {
+            pages = pages + whole_pages(base, end, end_hi);
+        }
+        prev = end;
+        prev_hi = end_hi;
+        offset = offset + 4 + size;
+    }
+    if (pages == 0) { return -18; }
+    return pages;
+}
+
+fn report(boot_magic: i32, pages: i32) -> i32 {
+    banner();
+    arch_debug_i32(boot_magic);
+    arch_debug_i32(kernel_page_bytes(4));
+    if (pages > 0) {
+        arch_debug_byte(80); // P=<whole pages>
+        arch_debug_byte(61);
+        arch_debug_i32(pages);
+    }
+    return arch_debug_i32(42);
+}
+
+export fn kernel_boot(boot_magic: i32, info: i32) -> i32 {
+    if (boot_magic != 0x2badb002) { return kernel_panic(12); }
+    let pages: i32 = kernel_pages(info);
+    if (pages < 0) { return kernel_panic(-pages); }
+    return report(boot_magic, pages);
+}
+
+// Preserve the K0 single-argument entry for hosted callers.
 export fn kernel_entry(boot_magic: i32) -> i32 {
-    let greeting: i32 = banner();
-    let magic: i32 = arch_debug_i32(boot_magic);
-    let stack_bytes: i32 = arch_debug_i32(kernel_page_bytes(4));
-    let status: i32 = 6 * 7;
-    let output: i32 = arch_debug_i32(status);
-    return status;
+    return report(boot_magic, 0);
 }
 
 export fn kernel_panic(code: i32) -> i32 {
-    let marker: i32 = arch_debug_byte(33);
-    let output: i32 = arch_debug_i32(code);
+    arch_debug_byte(33);
+    arch_debug_i32(code);
     return arch_panic_halt(code);
 }
 
 fn main() -> i32 {
-    return kernel_entry(732803074);
+    return kernel_entry(0x2badb002);
 }

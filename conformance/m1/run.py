@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent black-box M1 acceptance; Python stdlib only, no compiler imports."""
+"""Independent black-box acceptance using Python stdlib only."""
 from __future__ import annotations
 
 import argparse
@@ -216,7 +216,8 @@ def main(argv: list[str] | None = None) -> int:
                 if level["executed"]:
                     print(f"  {level['optimization']} output: {level['output'].strip()}")
     failures = sum(result["status"] == "fail" for result in results)
-    report = {"suite": "ELYN M1 independent acceptance", "mode": args.mode,
+    suite = "M2" if args.manifest.resolve().parent == REPO / "conformance/m2" else "M1"
+    report = {"suite": f"ELYN {suite} independent acceptance", "mode": args.mode,
               "platform": sys.platform, "compiler": args.compiler, "tools": tools,
               "passed": len(results) - failures, "failed": failures, "results": results}
     if args.report:
@@ -226,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             print(f"Could not write report: {exc}", file=sys.stderr)
             return 2
-    print(f"{report['passed']}/{len(results)} passed (M1 mode={args.mode})")
+    print(f"{report['passed']}/{len(results)} passed ({suite} mode={args.mode})")
     return 1 if failures else 0
 
 

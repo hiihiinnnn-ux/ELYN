@@ -1,0 +1,6 @@
+fn main() -> i32 {
+    var x: i32 = 0x7fffffff;
+    let before: i32 = x;
+    x = x + 1;
+    if (x < 0) { return before - x; } else { return 7; }
+}

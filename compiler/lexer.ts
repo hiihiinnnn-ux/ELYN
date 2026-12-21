@@ -1,9 +1,12 @@
 import { DiagnosticError, type Position } from "./diagnostics.js";
+import type { BinaryOperator } from "./ast.js";
 
 export type TokenKind =
   | "fn" | "let" | "return" | "identifier" | "integer"
   | "(" | ")" | "{" | "}" | ":" | ";" | "=" | "->"
-  | "+" | "-" | "*" | "," | "eof";
+  | BinaryOperator | "~" | "!" | "," | "eof";
+
+const multiChar = [">>>", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "->"] as const;
 
 export interface Token {
   readonly kind: TokenKind;
@@ -30,6 +33,13 @@ export function lex(source: string, filename: string): Token[] {
       column++;
       continue;
     }
+    if (char === "/" && source[offset + 1] === "/") {
+      while (offset < source.length && source[offset] !== "\r" && source[offset] !== "\n") {
+        offset++;
+        column++;
+      }
+      continue;
+    }
     const start = position();
     let kind: TokenKind;
     let text: string;
@@ -38,19 +48,23 @@ export function lex(source: string, filename: string): Token[] {
       while (offset < source.length && /[A-Za-z0-9_]/.test(source[offset]!)) offset++;
       text = source.slice(start.offset, offset);
       kind = text === "fn" || text === "let" || text === "return" ? text : "identifier";
+    } else if (char === "0" && (source[offset + 1] === "x" || source[offset + 1] === "X")) {
+      offset += 2;
+      while (offset < source.length && /[0-9a-fA-F]/.test(source[offset]!)) offset++;
+      if (offset === start.offset + 2 || /[a-zA-Z_]/.test(source[offset] ?? "")) {
+        throw new DiagnosticError(filename, start, "invalid hexadecimal integer");
+      }
+      text = source.slice(start.offset, offset);
+      kind = "integer";
     } else if (/[0-9]/.test(char)) {
       offset++;
       while (offset < source.length && /[0-9]/.test(source[offset]!)) offset++;
       text = source.slice(start.offset, offset);
       kind = "integer";
-    } else if (char === "-" && source[offset + 1] === ">") {
-      text = "->";
-      kind = "->";
-      offset += 2;
-    } else if ("(){}:;=+-*,".includes(char)) {
-      text = char;
-      kind = char as TokenKind;
-      offset++;
+    } else if ("(){}:;=+-*,<>!&|^~".includes(char)) {
+      text = multiChar.find(op => source.startsWith(op, offset)) ?? char;
+      kind = text as TokenKind;
+      offset += text.length;
     } else {
       throw new DiagnosticError(filename, start, `unsupported character ${JSON.stringify(char)}`);
     }

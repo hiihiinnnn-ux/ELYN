@@ -1,4 +1,4 @@
-import type { Expression, FunctionDeclaration, Program, TypeName } from "./ast.js";
+import type { Expression, FunctionDeclaration, Program, Statement, TypeName } from "./ast.js";
 import { DiagnosticError } from "./diagnostics.js";
 
 const checked: unique symbol = Symbol("checked program");
@@ -52,7 +52,8 @@ export function analyze(program: Program, filename: string): CheckedProgram {
 
   for (const declaration of program.functions) {
     if (declaration.kind === "extern") continue;
-    const locals = new Set(declaration.parameters.map(parameter => parameter.name));
+    const locals = new Map<string, "let" | "var" | "parameter">(
+      declaration.parameters.map(parameter => [parameter.name, "parameter"]));
     const calls: Call[] = [];
     graph.set(declaration.name, calls);
     function checkExpression(expression: Expression): void {
@@ -63,7 +64,7 @@ export function analyze(program: Program, filename: string): CheckedProgram {
             throw new DiagnosticError(filename, expression.position, `unknown local '${expression.name}' (locals must be declared before use)`);
           }
           return;
-        case "negate": checkExpression(expression.operand); return;
+        case "negate": case "complement": case "not": checkExpression(expression.operand); return;
         case "binary": checkExpression(expression.left); checkExpression(expression.right); return;
         case "call": {
           const callee = signatures.get(expression.name);
@@ -78,22 +79,53 @@ export function analyze(program: Program, filename: string): CheckedProgram {
         }
       }
     }
-    let returned = false;
-    for (const statement of declaration.statements) {
-      if (returned) throw new DiagnosticError(filename, statement.position, "unreachable statement after return");
-      if (statement.kind === "let") {
-        checkType(statement.type);
-        if (locals.has(statement.name)) {
-          throw new DiagnosticError(filename, statement.position, `duplicate local declaration '${statement.name}' (including parameters)`);
+    function checkBlock(statements: readonly Statement[]): boolean {
+      const bindings: string[] = [];
+      let returned = false;
+      for (const statement of statements) {
+        if (returned) throw new DiagnosticError(filename, statement.position, "unreachable statement after return");
+        switch (statement.kind) {
+          case "var": case "let":
+            checkType(statement.type);
+            if (locals.has(statement.name)) {
+              throw new DiagnosticError(filename, statement.position, `duplicate local declaration '${statement.name}' (including parameters)`);
+            }
+            checkExpression(statement.initializer);
+            locals.set(statement.name, statement.kind);
+            bindings.push(statement.name);
+            break;
+          case "assign":
+            if (!locals.has(statement.name)) {
+              throw new DiagnosticError(filename, statement.position, `unknown local '${statement.name}' in assignment`);
+            }
+            if (locals.get(statement.name) !== "var") {
+              throw new DiagnosticError(filename, statement.position, `cannot assign to immutable '${statement.name}', use a 'var' local`);
+            }
+            checkExpression(statement.expression);
+            break;
+          case "return": case "discard":
+            checkExpression(statement.expression);
+            returned = statement.kind === "return";
+            break;
+          case "if": {
+            checkExpression(statement.condition);
+            const thenReturns = checkBlock(statement.then);
+            const elseReturns = checkBlock(statement.otherwise);
+            returned = thenReturns && elseReturns;
+            break;
+          }
+          case "while":
+            checkExpression(statement.condition);
+            checkBlock(statement.body); // Zero iterations are possible.
+            break;
         }
-        checkExpression(statement.initializer);
-        locals.add(statement.name);
-      } else {
-        checkExpression(statement.expression);
-        returned = true;
       }
+      for (const name of bindings) locals.delete(name);
+      return returned;
     }
-    if (!returned) throw new DiagnosticError(filename, declaration.position, `function '${declaration.name}' must return an i32 value`);
+    if (!checkBlock(declaration.statements)) {
+      throw new DiagnosticError(filename, declaration.position, `function '${declaration.name}' must return an i32 value on every path`);
+    }
   }
   // Iterative DFS: long acyclic function chains must not overflow the JS stack.
   const states = new Map<string, "visiting" | "visited">();
@@ -111,7 +143,7 @@ export function analyze(program: Program, filename: string): CheckedProgram {
       }
       if (signatures.get(edge.name)!.kind === "extern") continue;
       if (states.get(edge.name) === "visiting") {
-        throw new DiagnosticError(filename, edge.position, `recursive calls are not supported in M1: '${frame.name}' -> '${edge.name}' closes a cycle`);
+        throw new DiagnosticError(filename, edge.position, `recursive calls are not supported: '${frame.name}' -> '${edge.name}' closes a cycle`);
       }
       if (states.get(edge.name) !== "visited") {
         states.set(edge.name, "visiting");

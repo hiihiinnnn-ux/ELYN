@@ -1,0 +1,1 @@
+fn main() -> i32 { var x: i32 = 1; if (x) { let x: i32 = 2; } return x; }

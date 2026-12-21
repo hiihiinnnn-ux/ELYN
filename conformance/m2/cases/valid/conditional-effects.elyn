@@ -1,0 +1,9 @@
+extern fn mark(n: i32) -> i32;
+extern fn trace() -> i32;
+fn main() -> i32 {
+    if (mark(1) && (mark(2) || mark(9))) { mark(3); } else { mark(9); }
+    if (0 && mark(9)) { mark(9); }
+    if ((mark(4) != 4) || (!0 && mark(5))) { mark(6); }
+    while (0) { mark(9); }
+    return trace();
+}
