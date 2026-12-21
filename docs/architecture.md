@@ -1,4 +1,4 @@
-# Compiler architecture: M1 and K0
+# Compiler architecture for M2 and K1
 
 ELYN is experimental, created by Ali Raed. The TypeScript compiler runs on
 Node.js; generated ELYN programs are native machine code, not JavaScript.
@@ -10,12 +10,16 @@ Node.js; generated ELYN programs are native machine code, not JavaScript.
 object + C harness/providers -> Clang/native linker -> executable
 ```
 
-The lexer preserves decimal text and source positions. `extern`/`export` are
+The lexer preserves decimal and hexadecimal text and source positions. `extern`/`export` are
 contextual declaration modifiers so M0 value names remain valid. The recursive
 descent parser builds a list of function definitions/extern signatures and
 call-expression nodes. Calls bind as primaries. Arguments, parentheses and
 unary operators participate in the existing 256-level recursion/depth bounds.
 Integer parsing remains exact bigint followed by signed i32 reduction.
+
+The parser climbs the operator precedence table and distinguishes contextual
+statement names from existing M1 identifiers. It limits control-flow nesting
+separately from expression depth.
 
 Semantic analysis first collects every signature in a Map, validates types,
 duplicate/conflicting declarations, parameter names, reserved ABI prefixes and
@@ -28,12 +32,22 @@ cycles in the defined-function call graph, including unused helpers; foreign
 functions are opaque leaves. A module is branded as checked only after all
 passes succeed. Emission receives the checked module and its signature table.
 
-Each definition emits a separate SSA block and fresh `%pN` parameters/`%vN`
-registers. Private functions use LLVM internal linkage and `__elyn_fn_NAME`;
-exports use `elyn_NAME`, main retains `elyn_main`, and extern declarations use
+Each definition starts with an entry block and fresh `%pN` parameters/`%vN`
+registers. Private functions use LLVM internal linkage and `__elyn_fn_NAME`.
+Exports use `elyn_NAME`, main retains `elyn_main`, and extern declarations use
 their exact C names. All signatures/calls explicitly use `ccc i32`. No hidden
 context, allocator, garbage collector or JavaScript runtime is introduced.
-Immutable locals directly name SSA values rather than stack slots.
+Immutable locals directly name SSA values. Mutable locals receive one
+entry-block stack slot per declaration, eligible for LLVM promotion. An
+initializer inside a loop stores to the same slot on each iteration.
+
+The checker tracks fallthrough per block and rejects statements after
+guaranteed returns. The emitter branches to joins only from live paths.
+Each loop has a condition, body and exit. A returning body has no back edge.
+Logical operators branch around the skipped operand and merge canonical
+0/1 values with a phi using the actual predecessor blocks. Signed comparisons
+use `icmp` and zero extension. Shift counts are masked before LLVM shifts
+so the generated program has defined behavior at counts such as 32 or -1.
 
 Expression emission completes a binary left operand before its right operand
 and emits call arguments left to right before the call itself. Initializers
@@ -60,7 +74,7 @@ disabled SIMD/FPU features and static object relocation. `check` remains
 target-independent. There is no linker CLI, module/package resolver or source
 debug information.
 
-The separate K0 image builder links the ELYN object with minimal freestanding
+The separate kernel image builder links the ELYN object with minimal freestanding
 C hardware hooks and Multiboot Assembly startup using pinned LLD. A linker
 script places the ELF at 1 MiB with separate RX/RW load segments and a 16 KiB
 stack. `compiler/kernel-image.ts` checks the linked ELF header, imports, entry,
@@ -69,7 +83,9 @@ general-purpose or adversarial ELF loader. The builder also rejects unexpected
 SIMD/FPU/syscall instructions. The QEMU runner independently checks exact
 debug output and exit status for normal and panic images at O0/O2. A hosted
 C hook model tests ELYN policy separately and is never called boot evidence.
-See the [boot/ABI contract](kernel-foundation.md).
+K1 adds the Multiboot address argument, a bounded word reader and a check
+that all load segments fit below 2 MiB. ELYN validates the map and counts
+pages. See the [boot/ABI contract](kernel-memory.md).
 
 All M0 Node tests and the 38-case black-box corpus remain regression gates.
 M0 syntax tests whose constructs are now parsed retain their original invalid
@@ -86,3 +102,10 @@ options and an empty PATH. Codegen-only mode is separately labelled and never
 claims execution. The four public examples use the same independent harness
 with their own manifest, and retain IR/bitcode/objects/executables and JSON
 output evidence. CI runs native M1 cases and examples on Windows/Linux x64.
+
+The same independent runner accepts a separate M2 manifest with 12 valid
+and 10 invalid programs. It checks masks, shift counts, branch side effects,
+loop storage and return paths on both hosts. The hosted kernel model also
+checks synthetic input against independent 64-bit arithmetic. Linux runs
+the freestanding images under QEMU at three memory sizes and injects a
+missing boot record at both optimization levels.

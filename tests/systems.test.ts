@@ -13,6 +13,7 @@ test("line comments, exact hexadecimal integers and CRLF coordinates", () => {
 test("contextual words remain valid as local and function names", () => {
   check("fn if(while: i32) -> i32 { let var: i32 = while; return var; }" +
     "fn main() -> i32 { let else: i32 = if(42); return else; }");
+  check("fn main() -> i32 { var else: i32 = 0; if (else) {} else = 42; return else; }");
 });
 
 test("an inner mutable declaration gets one entry slot even in a loop", () => {

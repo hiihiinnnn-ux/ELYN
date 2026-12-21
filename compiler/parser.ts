@@ -117,7 +117,7 @@ export function parse(tokens: readonly Token[], filename: string): Program {
         if (start.text === "while") {
           statements.push({ kind: "while", condition, body: block, position: start.position });
         } else {
-          const hasElse = current().text === "else";
+          const hasElse = current().text === "else" && tokens[cursor + 1]?.kind === "{";
           if (hasElse) cursor++;
           statements.push({ kind: "if", condition, then: block, otherwise: hasElse ? body(depth + 1) : [], position: start.position });
         }
