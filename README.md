@@ -126,6 +126,9 @@ with `npm run kernel:build` (`npm.cmd` on Windows). With QEMU installed,
 panic path. See the [build/boot commands](kernel-demo/README.md),
 [target contract](docs/kernel-foundation.md) and
 [actual K0 verification](docs/kernel-verification.md).
+The [K0 acceptance run](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50679538326)
+passed 150 Node tests per host, both independent regression corpora, and all
+four Linux QEMU normal/panic boots. The normal guest printed `42` at O0/O2.
 
 | Directory | Responsibility |
 | --- | --- |

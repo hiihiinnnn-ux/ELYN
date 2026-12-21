@@ -43,7 +43,8 @@ QEMU debug console, and the test-only `isa-debug-exit` device at 0xF4 reports
 normal code 42 (process status 85) or panic code 13 (status 27). These devices
 are emulator test interfaces, not portable hardware drivers.
 
-Both LLVM and C/assembly are built at O0 and O2. A QEMU/TCG run is required
+ELYN and C are compiled at O0 and O2; the Assembly startup is the same at both
+levels. A QEMU/TCG run is required
 before claiming boot success. Static image checks and hosted hook-model tests
 are recorded separately; neither is classified as a boot. QEMU availability
 and exact version are reported. The host's security/boot settings are not
@@ -56,4 +57,4 @@ physical-memory allocator. Defined ELYN recursion is still rejected. Pointers,
 a memory model and layouts remain separate language milestones.
 
 See [kernel-demo](../kernel-demo/README.md) for build and smoke commands and
-the actual verification record once the hosted checks have completed.
+the [actual verification record](kernel-verification.md).
