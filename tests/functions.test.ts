@@ -65,7 +65,7 @@ const invalid: readonly [string, string, RegExp][] = [
   ["too few arguments", helper + program("add(1)"), /expects 2 argument\(s\), received 1/],
   ["too many arguments", helper + program("add(1, 2, 3)"), /expects 2 argument\(s\), received 3/],
   ["extern argument count", "extern fn c(v: i32) -> i32;" + program("c()"), /expects 1 argument/],
-  ["wrong parameter type", "fn f(v: u32) -> i32 { return 1; }" + program("f(1)"), /unsupported type 'u32'/],
+  ["unsupported parameter type", "fn f(v: u128) -> i32 { return 1; }" + program("f(1)"), /unsupported type 'u128'/],
   ["wrong extern parameter type", "extern fn c(v: bool) -> i32;" + program("c(1)"), /unsupported type 'bool'/],
   ["wrong extern return type", "extern fn c() -> void;" + program("c()"), /unsupported type 'void'/],
   ["wrong helper return type", "fn f() -> bool { return 1; }" + program("f()"), /unsupported type 'bool'/],

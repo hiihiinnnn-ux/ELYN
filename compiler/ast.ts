@@ -20,7 +20,15 @@ export interface Program {
   readonly position: Position;
   readonly functions: readonly FunctionDeclaration[];
 }
+export interface Index {
+  readonly kind: "index";
+  readonly name: string;
+  readonly position: Position;
+  readonly index: Expression;
+}
 export type Statement =
+  | { readonly kind: "unsafe"; readonly position: Position; readonly body: readonly Statement[] }
+  | { readonly kind: "store"; readonly position: Position; readonly target: Index; readonly expression: Expression }
   | { readonly kind: "let" | "var"; readonly name: string; readonly position: Position;
       readonly type: TypeName; readonly initializer: Expression }
   | { readonly kind: "assign"; readonly name: string; readonly position: Position; readonly expression: Expression }
@@ -35,6 +43,8 @@ export type BinaryOperator = "*" | "+" | "-" | "<<" | ">>" | ">>>" | "<" | ">" |
   | "==" | "!=" | "&" | "^" | "|" | "&&" | "||";
 
 export type Expression =
+  | Index
+  | { readonly kind: "cast"; readonly operand: Expression; readonly type: TypeName; readonly position: Position }
   | { readonly kind: "integer"; readonly value: bigint; readonly position: Position }
   | { readonly kind: "reference"; readonly name: string; readonly position: Position }
   | { readonly kind: "call"; readonly name: string; readonly arguments: readonly Expression[]; readonly position: Position }

@@ -3,7 +3,7 @@ import type { BinaryOperator } from "./ast.js";
 
 export type TokenKind =
   | "fn" | "let" | "return" | "identifier" | "integer"
-  | "(" | ")" | "{" | "}" | ":" | ";" | "=" | "->"
+  | "(" | ")" | "{" | "}" | "[" | "]" | ":" | ";" | "=" | "->"
   | BinaryOperator | "~" | "!" | "," | "eof";
 
 const multiChar = [">>>", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||", "->"] as const;
@@ -61,7 +61,7 @@ export function lex(source: string, filename: string): Token[] {
       while (offset < source.length && /[0-9]/.test(source[offset]!)) offset++;
       text = source.slice(start.offset, offset);
       kind = "integer";
-    } else if ("(){}:;=+-*,<>!&|^~".includes(char)) {
+    } else if ("(){}[]:;=+-*,<>!&|^~".includes(char)) {
       text = multiChar.find(op => source.startsWith(op, offset)) ?? char;
       kind = text as TokenKind;
       offset += text.length;

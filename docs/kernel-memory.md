@@ -1,5 +1,8 @@
 # K1 memory discovery on i686
 
+This is the historical K1 contract. [K2](page-allocator.md) retains the
+map checks, moves byte decoding into ELYN and adds physical page ownership.
+
 ELYN is an experimental language created by Ali Raed. The [kernel](../kernel-demo/kernel.elyn)
 uses [M2 control flow and bit operations](language.md) to read the guest's
 Multiboot 1 map at boot. The same kernel image runs at multiple RAM sizes.

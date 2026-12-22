@@ -2,7 +2,7 @@
 
 This is the historical K0 record. The [main run for 714ee9d](https://github.com/hiihiinnnn-ux/ELYN/actions/runs/50679933554)
 subsequently passed both hosted jobs and all four K0 boots. See
-[K1 verification](kernel-memory.md) for the current memory-map tests.
+[K2 verification](page-allocator.md) for the current memory and allocator tests.
 
 Experimental ELYN, created by Ali Raed. This record distinguishes target/image
 checks, hosted models and actual virtual-machine boot. K0 targets 32-bit x86,

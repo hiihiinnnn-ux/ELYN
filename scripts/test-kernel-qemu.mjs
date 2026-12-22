@@ -23,7 +23,7 @@ let qemuVersion;
 function boot(optimization, variant, image, ramMiB, expectedPages) {
   const logPath = join(directory, optimization, `qemu-${variant}-${ramMiB}M.log`);
   writeFileSync(logPath, '');
-  const expected = variant === 'normal' ? `ELYN\n732803074\n16384\nP=${expectedPages}\n42\n` : '!13\n';
+  const expected = variant === 'normal' ? `ELYN\n732803074\n16384\nP=${expectedPages}\nA=2097152\n42\n` : '!13\n';
   const expectedStatus = variant === 'normal' ? 85 : 27;
   const args = ['-accel', 'tcg', '-machine', 'pc', '-m', `${ramMiB}M`, '-display', 'none',
     '-monitor', 'none', '-serial', 'none', '-net', 'none', '-no-reboot', '-no-shutdown',

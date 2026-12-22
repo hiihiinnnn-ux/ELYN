@@ -1,0 +1,8 @@
+fn main() -> i32 {
+    let neg: i32 = -1;
+    let sign: u64 = neg as u64;
+    let zero: u64 = neg as u32 as u64;
+    let low: u8 = (zero + 43) as u8;
+    if (sign == 0xffffffffffffffff && zero == 0xffffffff) { return low as i32; }
+    return -1;
+}

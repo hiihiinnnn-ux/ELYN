@@ -56,7 +56,8 @@ export function verifyKernelImage(bytes: Buffer, definedSymbols: string, undefin
   }
   require(symbols.get("_start") === entry, "entry does not match _start");
   for (const symbol of ["elyn_kernel_boot", "elyn_kernel_pages", "elyn_kernel_entry", "elyn_kernel_panic",
-    "elyn_kernel_page_bytes", "elyn_main"]) {
+    "elyn_kernel_page_bytes", "elyn_main", "elyn_page_init", "elyn_page_alloc", "elyn_page_alloc_zeroed",
+    "elyn_page_free", "elyn_page_free_count"]) {
     require(symbols.has(symbol), `missing ELYN symbol ${symbol}`);
   }
   const bottom = symbols.get("__stack_bottom");
@@ -65,6 +66,11 @@ export function verifyKernelImage(bytes: Buffer, definedSymbols: string, undefin
     "expected aligned 16 KiB stack");
   require(loads.some(load => (load.flags & 2) !== 0 && bottom! >= load.address && top! <= load.address + load.memoryBytes),
     "stack is not inside writable memory");
+  const state = symbols.get("arch_frame_bitmap");
+  const stateSize = (3 + 2 * 32768) * 4;
+  require(state !== undefined && state % 4 === 0 && (state + stateSize <= bottom! || state >= top!) &&
+    loads.some(load => (load.flags & 2) !== 0 && state >= load.address + load.fileBytes &&
+      state + stateSize <= load.address + load.memoryBytes), "allocator state must be in writable zero-filled memory outside the stack");
   let multibootOffset = -1;
   for (let offset = 0; offset + 12 <= Math.min(8192, bytes.length); offset += 4) {
     if (bytes.readUInt32LE(offset) !== 0x1badb002) continue;

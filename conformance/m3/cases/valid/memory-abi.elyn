@@ -1,0 +1,16 @@
+extern fn narrow(x: u16) -> u8;
+extern fn wide() -> *u64;
+
+export fn change(b: *u8, h: *u16, w: *u32, n: u16) -> u8 {
+    let d: *u64 = wide();
+    var cursor: *u8 = b;
+    unsafe {
+        cursor[1] = narrow(n);
+        h[1] = h[1] + 1;
+        w[1] = w[1] >> 1;
+        d[1] = d[1] + 41;
+        return cursor[1];
+    }
+}
+
+fn main() -> i32 { return 42; }

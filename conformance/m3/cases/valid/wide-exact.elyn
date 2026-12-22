@@ -1,0 +1,5 @@
+fn main() -> i32 {
+    let exact: u64 = 9007199254740993;
+    let wide: u64 = 0x100000000 as u64;
+    return ((exact - 9007199254740992) * 42 + wide) as i32;
+}

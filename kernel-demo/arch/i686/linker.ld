@@ -20,4 +20,4 @@ SECTIONS {
 }
 ASSERT(__stack_top - __stack_bottom == 16384, "kernel stack must be 16 KiB")
 ASSERT((__stack_top & 15) == 0, "kernel stack must be aligned")
-ASSERT(__stack_top <= 0x200000 && . <= 0x200000, "K1 reserves the first 2 MiB for startup")
+ASSERT(__stack_top <= 0x200000 && . <= 0x200000, "K2 reserves the first 2 MiB for startup and allocator state")

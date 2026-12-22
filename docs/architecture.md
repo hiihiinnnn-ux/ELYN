@@ -1,4 +1,4 @@
-# Compiler architecture for M2 and K1
+# Compiler architecture for M3 and K2
 
 ELYN is experimental, created by Ali Raed. The TypeScript compiler runs on
 Node.js; generated ELYN programs are native machine code, not JavaScript.
@@ -15,7 +15,7 @@ contextual declaration modifiers so M0 value names remain valid. The recursive
 descent parser builds a list of function definitions/extern signatures and
 call-expression nodes. Calls bind as primaries. Arguments, parentheses and
 unary operators participate in the existing 256-level recursion/depth bounds.
-Integer parsing remains exact bigint followed by signed i32 reduction.
+Literals remain exact bigint values until the checker resolves their widths.
 
 The parser climbs the operator precedence table and distinguishes contextual
 statement names from existing M1 identifiers. It limits control-flow nesting
@@ -25,9 +25,10 @@ Semantic analysis first collects every signature in a Map, validates types,
 duplicate/conflicting declarations, parameter names, reserved ABI prefixes and
 the main signature. It then checks each definition in its own value scope,
 initially populated with immutable parameters. Calls resolve against the full
-signature table, enabling forward references. All expressions have type i32;
-non-i32 annotations/literals and invalid argument expressions are rejected.
-There is no conversion or first-class function type. An iterative DFS rejects
+signature table, enabling forward references. Each expression gets a type
+in the checked module. Typed operands and expected types provide context
+for literals. The checker validates exact type matches, integer conversions
+and lexical permission to index a pointer. An iterative DFS rejects
 cycles in the defined-function call graph, including unused helpers; foreign
 functions are opaque leaves. A module is branded as checked only after all
 passes succeed. Emission receives the checked module and its signature table.
@@ -35,7 +36,8 @@ passes succeed. Emission receives the checked module and its signature table.
 Each definition starts with an entry block and fresh `%pN` parameters/`%vN`
 registers. Private functions use LLVM internal linkage and `__elyn_fn_NAME`.
 Exports use `elyn_NAME`, main retains `elyn_main`, and extern declarations use
-their exact C names. All signatures/calls explicitly use `ccc i32`. No hidden
+their exact C names. All signatures/calls explicitly use `ccc` with target-specific
+narrow integer attributes. No hidden
 context, allocator, garbage collector or JavaScript runtime is introduced.
 Immutable locals directly name SSA values. Mutable locals receive one
 entry-block stack slot per declaration, eligible for LLVM promotion. An
@@ -45,9 +47,14 @@ The checker tracks fallthrough per block and rejects statements after
 guaranteed returns. The emitter branches to joins only from live paths.
 Each loop has a condition, body and exit. A returning body has no back edge.
 Logical operators branch around the skipped operand and merge canonical
-0/1 values with a phi using the actual predecessor blocks. Signed comparisons
-use `icmp` and zero extension. Shift counts are masked before LLVM shifts
+0/1 values with a phi using the actual predecessor blocks. Comparisons use signed or unsigned
+`icmp` predicates with zero extension to i32. Shift counts are masked before LLVM shifts
 so the generated program has defined behavior at counts such as 32 or -1.
+
+Native pointers lower to LLVM `ptr`. Indexed accesses use an element-typed
+`getelementptr` without `inbounds`. A u32 index is zero-extended for x64.
+Loads and stores use `volatile` and `align 1`. Conversions use `trunc`,
+`zext`, `sext` or the existing register for equal-width types.
 
 Expression emission completes a binary left operand before its right operand
 and emits call arguments left to right before the call itself. Initializers
@@ -109,3 +116,9 @@ loop storage and return paths on both hosts. The hosted kernel model also
 checks synthetic input against independent 64-bit arithmetic. Linux runs
 the freestanding images under QEMU at three memory sizes and injects a
 missing boot record at both optimization levels.
+
+M3 adds [24 independent cases](../conformance/m3/manifest.json) using that
+runner. [K2](page-allocator.md) keeps the K1 count-only entry and adds a pair
+of physical page bitmaps in reserved zero-filled storage. The ELF verifier
+checks that storage separately from the stack. Hosted tests model physical
+memory with C arrays. The guest writes to allocated pages with paging off.

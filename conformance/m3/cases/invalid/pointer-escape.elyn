@@ -1,0 +1,5 @@
+fn bad(p: *u8) -> i32 {
+    unsafe { let x: u8 = p[0]; } return x as i32;
+    return 0;
+}
+fn main() -> i32 { return 0; }

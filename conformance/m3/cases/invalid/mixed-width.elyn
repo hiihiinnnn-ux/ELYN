@@ -1,0 +1,5 @@
+fn bad(p: *u8) -> i32 {
+    let x: u16 = 1; let y: u32 = 2; return x < y;
+    return 0;
+}
+fn main() -> i32 { return 0; }

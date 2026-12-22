@@ -1,0 +1,9 @@
+fn main() -> i32 {
+    var n: u8 = 253;
+    var sum: u64 = 0;
+    while (n) {
+        sum = 14 + sum;
+        n = n + 1;
+    }
+    return sum as i32;
+}

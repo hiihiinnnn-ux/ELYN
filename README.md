@@ -1,17 +1,17 @@
 # ELYN — native language
 
 ELYN is an experimental systems programming language created by **Ali Raed**.
-M2 adds branches, loops, explicit mutable locals, bit operations and hexadecimal
-literals. The [K1 kernel](kernel-demo/README.md) uses these features to read a
-Multiboot memory map and count whole physical pages on freestanding i686.
-ELYN handles map validation, page counting and panic decisions. Assembly sets
-up the processor and small C hooks read memory and write to the debug console.
+M3 adds `u8`, `u16`, `u32`, `u64`, integer conversions and typed pointers.
+The [K2 kernel](kernel-demo/README.md) reads a Multiboot memory map and
+allocates, clears and recycles 4 KiB physical pages in a 32-bit x86 guest.
+The [allocator](kernel-demo/kernel.elyn) is written in ELYN. Assembly sets
+up the processor and C supplies storage, address translation and debug I/O.
 
 **Windows download:** [Installer and portable ZIP](https://github.com/hiihiinnnn-ux/ELYN/releases/latest)
 · [Install and use the packaged compiler](docs/install-windows.md).
 Release packages include a private Node.js runtime; no global Node/npm is needed
 for source checking and LLVM text emission. Native toolchains remain separate.
-The `v0.0.1` release is the M0 compiler. Build from source for M1, M2 and K1.
+The `v0.0.1` release is the M0 compiler. Build from source for the current language and kernel.
 
 **Start here:** [Windows + VS Code, العربية](docs/tutorials/windows-vscode.ar.md)
 · [English walkthrough](docs/tutorials/windows-vscode.en.md).
@@ -36,8 +36,8 @@ fn multiply(left: i32, right: i32) -> i32 {
 
 M1 supports forward/nested calls, typed immutable parameters, function-local
 bindings, `export fn add(...)` (C symbol `elyn_add`) and `extern fn c_helper(...);`
-(exact C symbol `c_helper`). `main()` retains `elyn_main`. Only i32 values exist;
-arithmetic wraps modulo 2^32. Argument evaluation is left to right. Defined
+(exact C symbol `c_helper`). `main()` retains `elyn_main`. Integer arithmetic
+wraps at the operand width. Argument evaluation is left to right. Defined
 recursive call cycles are rejected. See the exact [language rules](docs/language.md)
 before extending an example.
 
@@ -60,6 +60,22 @@ fn main() -> i32 {
 This returns `14`. Only `var` locals can change. Conditions treat zero as
 false and `&&` and `||` short-circuit. Use `>>>` for a zero-filling shift.
 
+M3 can update a caller-supplied word in place. The caller must supply a
+live, writable buffer and a valid index. `unsafe` makes the access explicit.
+
+```elyn
+export fn set_flag(words: *u32, index: u32, mask: u32) -> u32 {
+    unsafe {
+        words[index] = words[index] | mask;
+        return words[index];
+    }
+}
+```
+
+See the complete [typed memory example](conformance/m3/cases/valid/memory-abi.elyn)
+and its [C harness](conformance/m3/support/abi.c). Run `npm run test:m3` for
+the 24 independent cases, including the C harness at O0 and O2.
+
 Use Node **26.13.0**, npm **12.2.1**, TypeScript **5.9.3**, LLVM **21.1.8**, and
 Python 3.10+ for independent acceptance tests. LLVM and npm dependencies remain
 pinned. Native C linking also needs host C development tools/headers. Full
@@ -73,6 +89,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-llvm.ps1
 npm.cmd run verify
 npm.cmd run examples:m1
 npm.cmd run test:m2
+npm.cmd run test:m3
 npm.cmd run kernel:build
 ```
 
@@ -85,6 +102,7 @@ export ELYN_LLVM_BIN="$PWD/.tools/llvm-21.1.8-linux-x64/bin"
 npm run verify
 npm run examples:m1
 npm run test:m2
+npm run test:m3
 npm run kernel:build
 ```
 
@@ -139,6 +157,7 @@ four Linux QEMU normal/panic boots. The normal guest printed `42` at O0/O2.
 | `conformance/` | Unchanged 38-case M0 corpus/runner |
 | `conformance/m1/` | Independent 42-case M1 corpus, C fixtures and runner |
 | `conformance/m2/` | 22 independent systems language cases using the same runner |
+| `conformance/m3/` | Unsigned arithmetic, conversions, typed memory and C ABI cases |
 | `docs/` | Language, architecture, setup, roadmap and verification |
 | `kernel-demo/` | Experimental freestanding i686 ELYN entry, C hardware hooks, Assembly startup and linker script |
 | `stdlib/` | Reserved for a later milestone |
@@ -151,6 +170,7 @@ four Linux QEMU normal/panic boots. The normal guest printed `42` at O0/O2.
 executing them. Codegen/check modes do not establish native execution, and
 native failures are never silently skipped.
 
-With QEMU installed, `npm run kernel:smoke` checks the page count on
-32, 64 and 128 MiB guests and exercises a missing boot record at both
-optimization levels. See the [K1 contract and verification](docs/kernel-memory.md).
+With QEMU installed, `npm run kernel:smoke` checks the page count, physical
+writes, page reuse and zeroing on 32, 64 and 128 MiB guests. It also exercises
+a missing boot record at both optimization levels. See the
+[K2 contract and verification](docs/page-allocator.md).
