@@ -6,7 +6,7 @@ import { check, compile } from "../compiler/index.js";
 import { resolveLLVMTool, runTool } from "../compiler/toolchain.js";
 import { resolveTarget } from "../compiler/targets.js";
 
-const usage = `ELYN M2 (experimental) - created by Ali Raed
+const usage = `ELYN M3 (experimental) - created by Ali Raed
 Usage:
   elyn --version
   elyn check <file>

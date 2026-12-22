@@ -63,5 +63,8 @@ test("kernel image validation rejects corrupt headers, unsafe mappings and runti
   entry.writeUInt32LE(0, 24);
   assert.throws(() => verifyKernelImage(entry, symbols, ""), /entry is not inside executable memory/);
   assert.throws(() => verifyKernelImage(bytes, symbols, "U malloc\n"), /unresolved symbols/);
+  assert.throws(() => verifyKernelImage(bytes, symbols.replace("elyn_page_alloc", "missing"), ""), /missing ELYN symbol elyn_page_alloc/);
+  assert.throws(() => verifyKernelImage(bytes, symbols.replace(/^\w+ (\w) arch_frame_bitmap/m, "00200000 $1 arch_frame_bitmap"), ""),
+    /allocator state/);
   assert.throws(() => verifyKernelImage(bytes.subarray(0, 20), symbols, ""), /truncated ELF header/);
 });

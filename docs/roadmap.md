@@ -1,7 +1,7 @@
 # Bounded roadmap
 
 ELYN is experimental, created by Ali Raed. A usable kernel remains a design
-goal. K1 builds on the K0 freestanding boot experiment.
+goal. K2 adds page ownership to the K1 memory inventory.
 
 M0 established the checked i32 expression language, immutable locals, wrapping
 arithmetic, LLVM text/native objects, the `elyn_main` C ABI, and diagnostics.
@@ -36,21 +36,29 @@ the metadata, record lengths and 64-bit intervals, then counts whole pages
 between 2 MiB and 4 GiB. Synthetic fixtures and QEMU boots exercise
 the contract. The inventory alone grants no page ownership.
 
-The next kernel step is a frame-selection API that returns a usable frame
-number or exhaustion. Specify ownership and explicit exclusions for boot
-data first. Test gaps, reserved regions, boundary frames and repeat requests
-before any physical writes. A separate language step should define unsigned
-integers, conversions and C ABI tests before adding typed memory access.
+M3 adds unsigned integer widths, explicit casts and lexical `unsafe` blocks
+for typed pointer reads and writes. The [M3 cases](../conformance/m3/manifest.json)
+test both C ABI directions, conversions, evaluation order and diagnostics.
+
+[K2](page-allocator.md) manages whole physical pages with a pair of bitmaps.
+It supports raw and zeroed allocation, free counts, reuse and rejection of
+invalid frees. A boot probe checks real guest memory and restores the count.
+
+The next bounded kernel experiment is an i686 identity map using zeroed K2
+frames for a page directory and page tables. Specify mappings for the kernel,
+stack, metadata and required low-memory data, validate entries in a hosted
+model and verify that a QEMU guest can enable paging and still read and write
+an allocated frame. Keep process isolation and a general heap separate.
 
 Later capabilities need separate designs and acceptance evidence:
 
 | Area | Required work before a capability claim |
 | --- | --- |
-| Pointers and memory model | Width, provenance, null, alignment, lifetime, aliasing, mutability, unsafe access, volatile/atomic behavior |
+| Memory safety and concurrency | Bounds, lifetime, provenance, read-only pointers, aliasing, atomics and synchronization |
 | Struct layout | Offsets, size, padding, alignment, representation rules and target ABI fixtures |
 | C/Assembly interoperability beyond M1 | Additional types, target ABI details, visibility/DLL packaging, inline/standalone assembly and clobber contracts |
 | Freestanding targets beyond K0 | More architectures/ABIs, boot protocols, stack/unwind contracts and forbidden-runtime checks |
-| Boot beyond K1 | Other firmware layouts, boot modules, interrupt tables and hardware drivers |
+| Boot beyond K2 | Other firmware layouts, boot modules, interrupt tables and hardware drivers |
 
 `stdlib/` remains reserved. `kernel-demo/` targets experimental 32-bit x86
 guests under QEMU. Real hardware and a complete operating system remain future work.

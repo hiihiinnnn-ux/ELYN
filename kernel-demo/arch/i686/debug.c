@@ -36,10 +36,21 @@ _Noreturn i32 arch_panic_halt(i32 code) {
     }
 }
 
-/* Only the early conventional-memory window is readable through this hook.
- * Decode bytewise because Multiboot records can have odd extension sizes. */
-i32 arch_low_word(i32 address) {
+/* The ELYN decoder reads exactly four bytes from this window. */
+u8 *arch_low_bytes(i32 address) {
     if (address < 0x1000 || address > 0xa0000 - 4) arch_panic_halt(19);
-    const volatile u8 *p = (const volatile u8 *)(u32)address;
-    return (i32)((u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24);
+    return (u8 *)(u32)address;
+}
+
+/* Zero-filled by the ELF loader in the reserved kernel region. */
+u32 arch_frame_bitmap[3 + 2 * 32768];
+
+u32 *arch_frame_state(void) {
+    return arch_frame_bitmap;
+}
+
+/* Early boot has flat segments and paging disabled. */
+u32 *arch_page_words(u32 address) {
+    if (address < 0x200000 || (address & 4095u)) arch_panic_halt(19);
+    return (u32 *)address;
 }

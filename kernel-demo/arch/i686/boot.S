@@ -1,4 +1,4 @@
-/* ELYN K1, created by Ali Raed. Multiboot 1 entry. */
+/* ELYN K2, created by Ali Raed. Multiboot 1 entry. */
 .set MB_MAGIC, 0x1badb002
 .set MB_FLAGS, 0x00000003
 .set MB_BOOT_MAGIC, 0x2badb002

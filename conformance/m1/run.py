@@ -216,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
                 if level["executed"]:
                     print(f"  {level['optimization']} output: {level['output'].strip()}")
     failures = sum(result["status"] == "fail" for result in results)
-    suite = "M2" if args.manifest.resolve().parent == REPO / "conformance/m2" else "M1"
+    suite = {REPO / "conformance/m2": "M2", REPO / "conformance/m3": "M3"}.get(args.manifest.resolve().parent, "M1")
     report = {"suite": f"ELYN {suite} independent acceptance", "mode": args.mode,
               "platform": sys.platform, "compiler": args.compiler, "tools": tools,
               "passed": len(results) - failures, "failed": failures, "results": results}

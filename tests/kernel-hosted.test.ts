@@ -8,7 +8,7 @@ import { resolveLLVMTool, runTool } from "../compiler/toolchain.js";
 import { directory, root } from "./helpers.js";
 
 for (const level of ["0", "2"]) {
-  test(`kernel hosted model, memory map validation and page counts at O${level}`, t => {
+  test(`kernel hosted model, memory map validation and physical page allocation at O${level}`, t => {
     const dir = directory(t);
     const ir = join(dir, "model.ll"), bc = join(dir, "model.bc"), obj = join(dir, "model.o");
     const source = readFileSync(join(root, "kernel-demo/kernel.elyn"), "utf8");
@@ -24,6 +24,6 @@ for (const level of ["0", "2"]) {
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout.replaceAll("\r\n", "\n"),
-      "ELYN\n732803074\n16384\n42\n!13\n!12\n!13\nELYN\n732803074\n16384\nP=5\n42\n");
+      "ELYN\n732803074\n16384\n42\n!13\n!12\n!13\nELYN\n732803074\n16384\nP=5\nA=2097152\n42\n");
   });
 }

@@ -1,15 +1,16 @@
-# ELYN kernel K1 (experimental)
+# ELYN kernel K2 (experimental)
 
 Created by **Ali Raed**. The kernel policy is in [kernel.elyn](kernel.elyn).
 This is a small 32-bit x86/Multiboot experiment, not a complete operating system.
-The [K1 memory map contract](../docs/kernel-memory.md) explains the parser,
-physical window, panic codes and verification. The [K0 design](../docs/kernel-foundation.md)
+The [K2 page allocator](../docs/page-allocator.md) explains the memory map,
+ownership rules, panic codes and verification. The [K0 design](../docs/kernel-foundation.md)
 records the original startup and target ABI.
 
 تقرأ النواة خريطة الذاكرة التي يمرّرها محمّل الإقلاع، وتتحقق من السجلات
 وتحسب عدد الصفحات الكاملة بلغة ELYN. يشير السطر `P=` إلى عدد صفحات
-4 KiB ضمن النطاق المدعوم. الهدف تجريبي x86 ‏32-bit، وتخصيص الذاكرة
-والمقاطعات ما زالا ضمن العمل المستقبلي.
+4 KiB ضمن النطاق المدعوم. يشير السطر `A=` إلى عنوان أول صفحة خصصتها
+النواة بعد نجاح اختبار الكتابة والتحرير وإعادة التخصيص والتصفير.
+الهدف تجريبي لمعمارية x86 بتقنية 32 بت.
 
 From the repository root with the pinned LLVM 21.1.8 toolchain installed:
 
@@ -70,6 +71,7 @@ ELYN
 732803074
 16384
 P=7648
+A=2097152
 42
 ```
 
@@ -83,7 +85,8 @@ bad output or an unexpected exit status fails rather than being skipped.
 The hosted C model in `tests/host-model.c` uses stdio and returns from its fake
 halt hook. `tests/maps.c` supplies synthetic records and checks page counts
 against 64-bit C arithmetic. Hosted tests exercise no privileged I/O.
-The [K1 verification record](../docs/kernel-memory.md) gives current results.
+They also check exhaustion, rejected frees, reuse and all 1024 words of a
+zeroed page. See the [K2 contract](../docs/page-allocator.md).
 
 ## Historical K0 baseline
 

@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "narrow-wrap",
+      "source": "cases/valid/narrow-wrap.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "unsigned-order",
+      "source": "cases/valid/unsigned-order.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "shift-widths",
+      "source": "cases/valid/shift-widths.elyn",
+      "kind": "valid",
+      "expected": 5
+    },
+    {
+      "id": "cast-chain",
+      "source": "cases/valid/cast-chain.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "wide-exact",
+      "source": "cases/valid/wide-exact.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "typed-loop",
+      "source": "cases/valid/typed-loop.elyn",
+      "kind": "valid",
+      "expected": 42
+    },
+    {
+      "id": "memory-abi",
+      "source": "cases/valid/memory-abi.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "harness": "support/abi.c",
+      "exports": [
+        "elyn_main",
+        "elyn_change"
+      ],
+      "imports": [
+        "narrow",
+        "wide"
+      ]
+    },
+    {
+      "id": "access-order",
+      "source": "cases/valid/access-order.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "helpers": [
+        "support/order.c"
+      ],
+      "imports": [
+        "buffer",
+        "next"
+      ]
+    },
+    {
+      "id": "signed-memory",
+      "source": "cases/valid/signed-memory.elyn",
+      "kind": "valid",
+      "expected": 42,
+      "helpers": [
+        "support/signed.c"
+      ],
+      "imports": [
+        "signed_words"
+      ]
+    },
+    {
+      "id": "wide-overflow",
+      "source": "cases/invalid/wide-overflow.elyn",
+      "kind": "invalid",
+      "diagnostic": "out of range for u64"
+    },
+    {
+      "id": "narrow-overflow",
+      "source": "cases/invalid/narrow-overflow.elyn",
+      "kind": "invalid",
+      "diagnostic": "out of range for u8"
+    },
+    {
+      "id": "mixed-width",
+      "source": "cases/invalid/mixed-width.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected u16, found u32"
+    },
+    {
+      "id": "mixed-call",
+      "source": "cases/invalid/mixed-call.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected i32, found u32"
+    },
+    {
+      "id": "wrong-return",
+      "source": "cases/invalid/wrong-return.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected i32, found u32"
+    },
+    {
+      "id": "non-pointer",
+      "source": "cases/invalid/non-pointer.elyn",
+      "kind": "invalid",
+      "diagnostic": "cannot index non-pointer"
+    },
+    {
+      "id": "read-outside",
+      "source": "cases/invalid/read-outside.elyn",
+      "kind": "invalid",
+      "diagnostic": "requires an unsafe block"
+    },
+    {
+      "id": "write-outside",
+      "source": "cases/invalid/write-outside.elyn",
+      "kind": "invalid",
+      "diagnostic": "requires an unsafe block"
+    },
+    {
+      "id": "wrong-store",
+      "source": "cases/invalid/wrong-store.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected u8, found u16"
+    },
+    {
+      "id": "wrong-index",
+      "source": "cases/invalid/wrong-index.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected u32, found i32"
+    },
+    {
+      "id": "pointer-mismatch",
+      "source": "cases/invalid/pointer-mismatch.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected \\*u16, found \\*u8"
+    },
+    {
+      "id": "pointer-cast",
+      "source": "cases/invalid/pointer-cast.elyn",
+      "kind": "invalid",
+      "diagnostic": "cannot cast to a pointer"
+    },
+    {
+      "id": "pointer-escape",
+      "source": "cases/invalid/pointer-escape.elyn",
+      "kind": "invalid",
+      "diagnostic": "unknown local 'x'"
+    },
+    {
+      "id": "unsafe-callee",
+      "source": "cases/invalid/unsafe-callee.elyn",
+      "kind": "invalid",
+      "diagnostic": "requires an unsafe block"
+    },
+    {
+      "id": "bad-bracket",
+      "source": "cases/invalid/bad-bracket.elyn",
+      "kind": "invalid",
+      "diagnostic": "expected .*\\]"
+    }
+  ]
+}

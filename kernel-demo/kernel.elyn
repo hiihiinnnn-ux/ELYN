@@ -1,7 +1,22 @@
 extern fn arch_debug_byte(value: i32) -> i32;
 extern fn arch_debug_i32(value: i32) -> i32;
 extern fn arch_panic_halt(code: i32) -> i32;
-extern fn arch_low_word(address: i32) -> i32;
+extern fn arch_low_bytes(address: i32) -> *u8;
+extern fn arch_frame_state() -> *u32;
+extern fn arch_page_words(address: u32) -> *u32;
+
+// The hook checks that all four bytes are inside conventional memory.
+// Records can be unaligned. Decode the little-endian fields byte by byte.
+fn low_word(address: i32) -> u32 {
+    let b: *u8 = arch_low_bytes(address);
+    unsafe {
+        return (b[0] as u32) | (b[1] as u32 << 8) | (b[2] as u32 << 16) | (b[3] as u32 << 24);
+    }
+}
+
+fn low_pair(address: i32) -> u64 {
+    return low_word(address) as u64 | (low_word(address + 4) as u64 << 32);
+}
 
 fn banner() -> i32 {
     arch_debug_byte(69);
@@ -15,68 +30,179 @@ export fn kernel_page_bytes(pages: i32) -> i32 {
     return pages << 12;
 }
 
-// Flip the sign bit to compare the unsigned words of a 64-bit address.
-fn below(a: i32, b: i32) -> i32 {
-    return (a ^ 0x80000000) < (b ^ 0x80000000);
-}
-
-// Whole 4 KiB frames in the intersection with [2 MiB, 4 GiB).
-fn whole_pages(base: i32, end: i32, end_hi: i32) -> i32 {
-    var first: i32 = base >>> 12;
-    if (base & 0xfff) { first = first + 1; }
+// State words 0..2 hold ready, free count and the lowest candidate word.
+// Each bitmap has 32768 words. One bit covers one 4 KiB physical frame.
+fn add_frames(base: u64, end: u64, populate: i32) -> i32 {
+    if (base >= 0x100000000) { return 0; }
+    var first: u32 = ((base + 4095) >> 12) as u32;
     if (first < 512) { first = 512; }
-    var limit: i32 = end >>> 12;
-    if (end_hi != 0) { limit = 1 << 20; }
+    var limit: u32 = 1048576;
+    if (end < 0x100000000) { limit = (end >> 12) as u32; }
     if (limit <= first) { return 0; }
-    return limit - first;
+    if (populate) {
+        let state: *u32 = arch_frame_state();
+        var frame: u32 = first;
+        while (frame < limit) {
+            let word: u32 = frame >> 5;
+            let mask: u32 = 1 << (frame & 31);
+            unsafe {
+                state[3 + word] = state[3 + word] | mask;
+                state[32771 + word] = state[32771 + word] | mask;
+            }
+            frame = frame + 1;
+        }
+    }
+    return (limit - first) as i32;
 }
 
-// K1 accepts the low-memory Multiboot 1 layout used by QEMU's PC loader.
-// Return a negative diagnostic on failure. Never publish a partial count.
+// Keep K1's count-only API independent of the live allocator.
 export fn kernel_pages(info: i32) -> i32 {
+    return scan_map(info, 0);
+}
+
+fn scan_map(info: i32, populate: i32) -> i32 {
     if (info < 0x1000 || info > 0xa0000 - 52) { return -13; }
-    let flags: i32 = arch_low_word(info);
+    let flags: u32 = low_word(info);
     if ((flags & 0x40) == 0) { return -14; }
-    if ((flags & 8) && arch_low_word(info + 20) != 0) { return -15; }
-    let bytes: i32 = arch_low_word(info + 44);
-    let map: i32 = arch_low_word(info + 48);
+    if ((flags & 8) && low_word(info + 20) != 0) { return -15; }
+    let bytes: i32 = low_word(info + 44) as i32;
+    let map: i32 = low_word(info + 48) as i32;
     if (bytes < 24 || bytes > 0x10000 || map < 0x1000 || map > 0xa0000 - bytes) { return -15; }
     if (map < info + 52 && map + bytes > info) { return -15; }
 
     var offset: i32 = 0;
     var pages: i32 = 0;
-    var prev: i32 = 0;
-    var prev_hi: i32 = 0;
+    var prev: u64 = 0;
     while (offset < bytes) {
         let left: i32 = bytes - offset;
         if (left < 24) { return -16; }
         let record: i32 = map + offset;
         // Size excludes its own four bytes. Skip any extension fields.
-        let size: i32 = arch_low_word(record);
+        let size: i32 = low_word(record) as i32;
         if (size < 20 || size > left - 4) { return -16; }
-        let base: i32 = arch_low_word(record + 4);
-        let base_hi: i32 = arch_low_word(record + 8);
-        let length: i32 = arch_low_word(record + 12);
-        let length_hi: i32 = arch_low_word(record + 16);
-        let kind: i32 = arch_low_word(record + 20);
-        if ((length | length_hi) == 0) { return -17; }
-        if (below(base_hi, prev_hi) || (base_hi == prev_hi && below(base, prev))) { return -17; }
-        let end: i32 = base + length;
-        let sum_hi: i32 = base_hi + length_hi;
-        let end_hi: i32 = sum_hi + below(end, base);
-        if (below(sum_hi, base_hi) || below(end_hi, sum_hi)) { return -17; }
-        if (kind == 1 && base_hi == 0) {
-            pages = pages + whole_pages(base, end, end_hi);
+        let base: u64 = low_pair(record + 4);
+        let length: u64 = low_pair(record + 12);
+        let end: u64 = base + length;
+        if (base < prev || end <= base) { return -17; }
+        if (low_word(record + 20) == 1) {
+            pages = pages + add_frames(base, end, populate);
         }
         prev = end;
-        prev_hi = end_hi;
         offset = offset + 4 + size;
     }
     if (pages == 0) { return -18; }
     return pages;
 }
 
-fn report(boot_magic: i32, pages: i32) -> i32 {
+// Single CPU, interrupts disabled. Failed scans cannot publish partial maps.
+export fn page_init(info: i32) -> i32 {
+    let state: *u32 = arch_frame_state();
+    unsafe {
+        if (state[0]) { return -20; }
+        var i: u32 = 3;
+        while (i < 65539) {
+            state[i] = 0;
+            i = i + 1;
+        }
+        let pages: i32 = scan_map(info, 1);
+        if (pages < 0) { return pages; }
+        state[1] = pages as u32;
+        state[2] = 16; // Skip the reserved first 512 frames.
+        state[0] = 1;
+        return pages;
+    }
+}
+
+export fn page_free_count() -> u32 {
+    let state: *u32 = arch_frame_state();
+    unsafe {
+        if (!state[0]) { return 0; }
+        return state[1];
+    }
+}
+
+// Return a physical byte address. Zero is permanently reserved.
+export fn page_alloc() -> u32 {
+    let state: *u32 = arch_frame_state();
+    unsafe {
+        if (!state[0] || !state[1]) { return 0; }
+        var word: u32 = state[2];
+        while (word < 32768) {
+            let bits: u32 = state[32771 + word];
+            if (bits) {
+                var bit: u32 = 0;
+                while ((bits & (1 << bit)) == 0) { bit = bit + 1; }
+                state[32771 + word] = bits & (bits - 1);
+                state[1] = state[1] - 1;
+                state[2] = word;
+                return (word << 17) | (bit << 12);
+            }
+            word = word + 1;
+        }
+    }
+    return 0;
+}
+
+export fn page_alloc_zeroed() -> u32 {
+    let address: u32 = page_alloc();
+    if (!address) { return 0; }
+    let words: *u32 = arch_page_words(address);
+    var i: u32 = 0;
+    while (i < 1024) {
+        unsafe { words[i] = 0; }
+        i = i + 1;
+    }
+    return address;
+}
+
+export fn page_free(address: u32) -> i32 {
+    if (address & 4095) { return 0; }
+    let state: *u32 = arch_frame_state();
+    let word: u32 = address >> 17;
+    let mask: u32 = 1 << ((address >> 12) & 31);
+    unsafe {
+        if (!state[0] || !(state[3 + word] & mask)) { return 0; }
+        let bits: u32 = state[32771 + word];
+        if (bits & mask) { return 0; }
+        state[32771 + word] = bits | mask;
+        state[1] = state[1] + 1;
+        if (word < state[2]) { state[2] = word; }
+        return 1;
+    }
+}
+
+// Touch real RAM at both ends, check isolation, then recycle and clear a frame.
+fn probe_pages(count: u32) -> u32 {
+    let first: u32 = page_alloc();
+    if (!first || (first & 4095)) { return 0; }
+    let a: *u32 = arch_page_words(first);
+    unsafe {
+        a[0] = 0x12345678;
+        a[1023] = 0x89abcdef;
+        if (count > 1) {
+            let second: u32 = page_alloc();
+            if (!second || first == second || (second & 4095)) { return 0; }
+            let b: *u32 = arch_page_words(second);
+            b[0] = 0xfeedface;
+            b[1023] = 42;
+            if (b[0] != 0xfeedface || b[1023] != 42 || !page_free(second)) { return 0; }
+        }
+        if (a[0] != 0x12345678 || a[1023] != 0x89abcdef) { return 0; }
+        if (page_free(first + 1) || !page_free(first) || page_free(first)) { return 0; }
+        let recycled: u32 = page_alloc_zeroed();
+        if (recycled != first) { return 0; }
+        let cleared: *u32 = arch_page_words(recycled);
+        var i: u32 = 0;
+        while (i < 1024) {
+            if (cleared[i]) { return 0; }
+            i = i + 1;
+        }
+        if (!page_free(recycled) || page_free_count() != count) { return 0; }
+    }
+    return first;
+}
+
+fn report(boot_magic: i32, pages: i32, first: u32) -> i32 {
     banner();
     arch_debug_i32(boot_magic);
     arch_debug_i32(kernel_page_bytes(4));
@@ -84,20 +210,25 @@ fn report(boot_magic: i32, pages: i32) -> i32 {
         arch_debug_byte(80); // P=<whole pages>
         arch_debug_byte(61);
         arch_debug_i32(pages);
+        arch_debug_byte(65); // A=<first allocated physical address>
+        arch_debug_byte(61);
+        arch_debug_i32(first as i32);
     }
     return arch_debug_i32(42);
 }
 
 export fn kernel_boot(boot_magic: i32, info: i32) -> i32 {
     if (boot_magic != 0x2badb002) { return kernel_panic(12); }
-    let pages: i32 = kernel_pages(info);
+    let pages: i32 = page_init(info);
     if (pages < 0) { return kernel_panic(-pages); }
-    return report(boot_magic, pages);
+    let first: u32 = probe_pages(pages as u32);
+    if (!first) { return kernel_panic(21); }
+    return report(boot_magic, pages, first);
 }
 
 // Preserve the K0 single-argument entry for hosted callers.
 export fn kernel_entry(boot_magic: i32) -> i32 {
-    return report(boot_magic, 0);
+    return report(boot_magic, 0, 0);
 }
 
 export fn kernel_panic(code: i32) -> i32 {

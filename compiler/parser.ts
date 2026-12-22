@@ -1,4 +1,4 @@
-import type { BinaryOperator, Expression, FunctionDeclaration, Parameter, Program, Statement, TypeName } from "./ast.js";
+import type { BinaryOperator, Expression, FunctionDeclaration, Index, Parameter, Program, Statement, TypeName } from "./ast.js";
 import { DiagnosticError } from "./diagnostics.js";
 import type { Token, TokenKind } from "./lexer.js";
 
@@ -16,6 +16,7 @@ export function parse(tokens: readonly Token[], filename: string): Program {
     const depth = value.kind === "binary"
       ? 1 + Math.max(depths.get(value.left) ?? 1, depths.get(value.right) ?? 1)
       : "operand" in value ? 1 + (depths.get(value.operand) ?? 1)
+      : value.kind === "index" ? 1 + (depths.get(value.index) ?? 1)
       : value.kind === "call" ? 1 + value.arguments.reduce((maximum, argument) => Math.max(maximum, depths.get(argument) ?? 1), 0) : 1;
     if (depth > 256) throw new DiagnosticError(filename, value.position, "expression exceeds depth limit of 256");
     depths.set(value, depth);
@@ -32,8 +33,15 @@ export function parse(tokens: readonly Token[], filename: string): Program {
     return token;
   }
   function typeName(): TypeName {
-    const token = take("identifier", "type name 'i32'");
-    return { name: token.text, position: token.position };
+    const start = current();
+    const prefix = start.kind === "*" ? take("*").text : "";
+    return { name: prefix + take("identifier", "type name").text, position: start.position };
+  }
+  function indexed(token: Token): Index {
+    take("[");
+    const index = expression();
+    take("]");
+    return node({ kind: "index", name: token.text, index, position: token.position });
   }
   function primary(): Expression {
     const token = current();
@@ -43,6 +51,7 @@ export function parse(tokens: readonly Token[], filename: string): Program {
     }
     if (token.kind === "identifier") {
       cursor++;
+      if (current().kind === "[") return indexed(token);
       if (current().kind === "(") {
         take("(");
         const args: Expression[] = [];
@@ -84,6 +93,10 @@ export function parse(tokens: readonly Token[], filename: string): Program {
   }
   function expression(minimum = 1): Expression {
     let left = unary();
+    while (current().text === "as") {
+      const position = take("identifier").position;
+      left = node({ kind: "cast", operand: left, type: typeName(), position });
+    }
     while (true) {
       const token = current();
       if (!Object.hasOwn(precedence, token.kind)) break;
@@ -108,6 +121,16 @@ export function parse(tokens: readonly Token[], filename: string): Program {
         const value = expression();
         take(";");
         statements.push({ kind: "assign", name: start.text, expression: value, position: start.position });
+      } else if (start.kind === "identifier" && tokens[cursor + 1]?.kind === "[") {
+        cursor++;
+        const target = indexed(start);
+        take("=");
+        const value = expression();
+        take(";");
+        statements.push({ kind: "store", target, expression: value, position: start.position });
+      } else if (start.text === "unsafe" && tokens[cursor + 1]?.kind === "{") {
+        cursor++;
+        statements.push({ kind: "unsafe", body: body(depth + 1), position: start.position });
       } else if (start.text === "if" || start.text === "while") {
         cursor++;
         take("(");

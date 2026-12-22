@@ -1,18 +1,21 @@
-# ELYN M2 language specification
+# ELYN M3 language specification
 
-Experimental language created by Ali Raed. M2 adds structured control flow,
-mutable locals and bit operations to the M1 function and C ABI rules. K1 uses
-this same language to parse the boot memory map.
+Experimental language created by Ali Raed. M3 adds unsigned integers, explicit
+integer conversions and typed pointers. The [K2 allocator](page-allocator.md)
+uses these features on freestanding i686.
 
 ```ebnf
 program        = function, { function }, EOF ;
 function       = [ "export" ], signature, body | "extern", signature, ";" ;
-signature      = "fn", identifier, "(", [ parameters ], ")", "->", "i32" ;
+signature      = "fn", identifier, "(", [ parameters ], ")", "->", type ;
 parameters     = parameter, { ",", parameter } ;
-parameter      = identifier, ":", "i32" ;
+parameter      = identifier, ":", type ;
+type           = [ "*" ], integerType ;
+integerType    = "i32" | "u8" | "u16" | "u32" | "u64" ;
 body           = "{", { statement }, "}" ;
-statement      = declaration | assignment | return | conditional | loop | call, ";" ;
-declaration    = ("let" | "var"), identifier, ":", "i32", "=", expression, ";" ;
+statement      = declaration | assignment | return | conditional | loop | call, ";"
+               | "unsafe", body | indexed, "=", expression, ";" ;
+declaration    = ("let" | "var"), identifier, ":", type, "=", expression, ";" ;
 assignment     = identifier, "=", expression, ";" ;
 conditional    = "if", "(", expression, ")", body, [ "else", body ] ;
 loop           = "while", "(", expression, ")", body ;
@@ -26,9 +29,11 @@ equality       = relation, { ("==" | "!="), relation } ;
 relation       = shift, { ("<" | "<=" | ">" | ">="), shift } ;
 shift          = sum, { ("<<" | ">>" | ">>>"), sum } ;
 sum            = product, { ("+" | "-"), product } ;
-product        = unary, { "*", unary } ;
+product        = conversion, { "*", conversion } ;
+conversion     = unary, { "as", integerType } ;
 unary          = ("-" | "~" | "!"), unary | primary ;
-primary        = integer | identifier | call | "(", expression, ")" ;
+primary        = integer | identifier | indexed | call | "(", expression, ")" ;
+indexed        = identifier, "[", expression, "]" ;
 call           = identifier, "(", [ arguments ], ")" ;
 arguments      = expression, { ",", expression } ;
 identifier     = (letter | "_"), { letter | digit | "_" } ;
@@ -41,13 +46,13 @@ digit          = "0".."9" ;
 Spaces, tabs, LF, CRLF and CR separate tokens. Identifiers are case sensitive
 ASCII. `fn`, `let` and `return` are reserved keywords. `extern` and `export`
 are contextual declaration modifiers, so existing M0 locals with those names
-remain valid. `main`, `i32`, `if`, `else`, `while` and `var` are contextual.
+remain valid. `main`, type names, `as`, `unsafe`, `if`, `else`, `while` and `var` are contextual.
 At statement start, `if (...)` and `while (...)` introduce control flow.
 A function with either name can still be called inside an expression.
 `//` comments run to the next CR, LF or end of file. Multi-character
 operators use the longest match. Blocks require braces. Only a direct call
 may stand alone with its result discarded. Trailing commas, block comments,
-strings, floats, digit separators, division, casts, bare blocks, nested
+strings, floats, digit separators, division, bare blocks, nested
 functions, function values and variadic parameters remain unsupported.
 
 Every translation unit still requires exactly one defined `fn main() -> i32`,
@@ -64,47 +69,89 @@ have exactly one declaration: repeated identical extern declarations, duplicate
 definitions, and extern/definition combinations are all rejected. Conflicting
 parameter or return types/arity are errors rather than overloads. Externs have
 a semicolon and no body; exports require a body. Every definition must return
-an i32 value on every path. An `if` closes the path only when both arms
+its declared type on every path. An `if` closes the path only when both arms
 return. The checker assumes a loop can execute zero times, even with a
 constant condition. Statements after a guaranteed return are unreachable
 and rejected. Both branches and all operands are always checked.
 
-Each definition has its own value scope. Its immutable i32 parameters are
+Each definition has its own value scope. Its immutable parameters are
 visible throughout that body. Every `let` and `var` needs an initializer
 and becomes visible only after it finishes. Only `var` can be assigned.
 Assignment is a statement, and reading a variable into a `let` takes a
-snapshot. Each branch and loop body has its own scope. A name cannot hide
+snapshot. Each branch, unsafe block and loop body has its own scope. A name cannot hide
 an active binding or parameter, but sibling blocks can reuse names. Each
 loop iteration runs its initializers again. Assignments to outer variables
 survive block exit. Function names and value names are
 separate namespaces: `f` refers to a local/parameter, while `f(...)` refers to
 a declared function, even if a local has the same name. Functions are not
-first-class values, and local values cannot be called. All argument expressions
-are checked and must be i32; there are no implicit conversions or non-i32 value
-types. Calls require exactly the declared number of arguments.
+first-class values, and local values cannot be called. Calls require exactly the declared number of arguments.
+Initializers, arguments, assignments, stores and returns must have the
+declared type. There are no implicit conversions between typed values.
+
+## Integer semantics
 
 `i32` is a 32-bit two's-complement integer in [-2147483648, 2147483647]. Decimal
 and hexadecimal integer text is parsed with bigint and reduced modulo
 2^32. Leading zeroes remain decimal. Thus `4294967296` is zero,
 `9007199254740993` is one, and `-2147483648` is accepted via unary negation.
-Every add/subtract/multiply/negation wraps modulo 2^32, including inside
-functions and around calls. LLVM arithmetic has no `nsw`/`nuw` flags.
-The grammar gives precedence. Binary operators associate left, unary
-operators nest from the right and parentheses override precedence.
-Calls are primary expressions and may nest.
+`u8`, `u16`, `u32` and `u64` have ranges 0 through 2^N − 1.
+A bare literal or literal-only arithmetic takes its type from a typed operand
+on either side, otherwise from an expected integer type, otherwise `i32`.
+Each comparison infers its operand type separately from its result. For
+example, `let n: u64 = 0x100000000;` and `1 < n` use 64-bit operands.
+Unsigned literals must fit, so `let n: u8 = 256;` fails. The minus sign is
+a unary operator, so `let n: u8 = -1;` wraps to 255.
 
-Bitwise `~`, `&`, `^` and `|` operate on the 32-bit pattern. Left shift
-`<<` discards high bits, `>>` propagates the sign bit and `>>>` fills with
-zeros. Every shift uses `count & 31`, including negative counts. For example,
-`-1 >>> 31` yields 1, `-1 >> 31` yields -1 and `42 << 32` yields 42.
-Comparisons use signed i32 order. Equality binds more tightly than bitwise
-AND, so write `(flags & 0x40) != 0` to test a flag.
+Binary arithmetic, comparisons, bit operations and shifts require operands
+of the same integer type. Addition, subtraction, multiplication and negation
+wrap modulo 2^N. LLVM arithmetic omits `nsw` and `nuw`. Bitwise operators
+work on all N bits. Shift counts are masked with N − 1. Left shifts discard
+high bits. `>>` sign-fills on `i32` and zero-fills on unsigned types.
+`>>>` always zero-fills. Ordering is signed on `i32` and unsigned elsewhere.
+For example, `-1 >>> 31` yields 1, `-1 >> 31` yields -1 and `42 << 32` yields
+42. Equality binds more tightly than bitwise AND, so write
+`(flags & 0x40) != 0` to test a flag.
 
-In conditions, zero means false and any other i32 means true. Comparisons,
+The grammar gives precedence. Binary operators and casts associate left,
+unary operators nest from the right and parentheses override precedence.
+`as` converts between integers. Narrowing discards high bits, conversion at
+equal width preserves bits, and widening extends the sign of `i32` or fills
+with zeros for unsigned sources. A bare literal directly before `as` is
+checked at the destination width. Otherwise the operand is evaluated with its
+own type first. To truncate 256 to a byte, use `256 as u32 as u8`.
+
+Conditions and logical operands accept any integer width independently.
+Zero means false and every other integer means true. Comparisons,
 `!`, `&&` and `||` return exactly 0 or 1 as i32. `&&` skips its right operand
 when the left is zero. `||` skips it when the left is nonzero. Only the
 selected `if` arm executes. A `while` checks its condition before each
 iteration. There is no implicit iteration bound, break or continue.
+
+## Typed memory
+
+`*T` is a native pointer to one integer element type T. Pointers can be
+received from C, passed, returned, copied and reassigned through `var`.
+Only a named pointer binding can be indexed. `unsafe { ... }` permits
+indexed reads and writes in that lexical scope, including nested branches
+and loops. It does not grant access inside called functions. A guaranteed
+return in the block also terminates the enclosing path. A `let` or parameter
+freezes the pointer binding. Its pointee can still be written.
+
+`p[i]` requires a `u32` element index, scaled by the byte width of T.
+A store evaluates the base and index once before the value. Reads and
+writes are volatile, native-endian and permit unaligned addresses on the
+supported x86 targets. An access may use multiple machine instructions.
+There is no atomicity, synchronization, ordering fence or device protocol.
+Ordinary local variable access remains nonvolatile.
+
+The provider must supply live storage. The caller must establish a non-null
+base, a non-wrapping address within that storage, sufficient accessible bytes
+and permission for the access. Invalid accesses have undefined behavior.
+There are no runtime bounds, ownership or lifetime checks. Pointer casts,
+address literals, null literals, pointer arithmetic, comparisons, nested
+pointer types and implicit pointer truth tests are unsupported.
+
+## Evaluation and linkage
 
 Statements execute in source order. A binary expression evaluates its left
 operand fully before its right operand. A call evaluates arguments fully from
@@ -122,7 +169,10 @@ responsible for their own behavior. ELYN does not detect or make such
 foreign recursion safe.
 
 All calls and definitions use the selected target's C calling convention (`ccc`)
-with i32 parameters and an i32 result, equivalent to C `int32_t`.
+with `i32` mapped to C `int32_t`, `uN` to `uintN_t` and `*T` to the matching
+C pointer. Host pointers are 64 bits on the supported x64 hosts, and 32 bits
+on i686. Narrow unsigned inputs and results use LLVM `zeroext` on Linux x64
+and i686 ELF. Windows x64 uses plain `i8` and `i16` at the C boundary.
 
 | ELYN declaration | Linker symbol | Visibility |
 | --- | --- | --- |
@@ -148,8 +198,8 @@ that ABI and must not throw/unwind. It has no hosted CRT; a bootable image
 requires startup/hardware hooks and a linker script outside ELYN syntax.
 `check` accepts no target option. Arithmetic, symbol naming, evaluation order,
 scope rules and the recursion ban are identical for both targets.
-See the exact [K0 contract](kernel-foundation.md). Pointers, memory access,
-inline assembly and special kernel syntax are not added by this target.
+See the original [K0 contract](kernel-foundation.md). Both targets use the
+same pointer syntax. Assembly remains in separate files.
 
 C code must declare the matching prototype and provide every foreign symbol
 actually referenced by the final object. The compiler validates declarations,
@@ -169,6 +219,6 @@ codes. Expression nesting and AST depth are limited to 256, including nested
 calls. Control-flow blocks may nest 128 levels below the function body. Call-graph
 cycle analysis uses an iterative traversal and is not host-recursive.
 
-Pointers, allocation, structs, memory/atomic semantics and inline assembly
-remain later work. The [K1 kernel](kernel-memory.md) uses explicit C hooks
-for physical access and standalone Assembly for startup.
+Struct layout, atomic operations, a general heap and inline assembly remain
+future work. The [K2 allocator](page-allocator.md) manages physical frames
+in the experimental guest.

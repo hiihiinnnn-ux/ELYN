@@ -1,0 +1,11 @@
+extern fn next() -> u32;
+extern fn buffer() -> *u32;
+
+fn main() -> i32 {
+    let p: *u32 = buffer();
+    unsafe {
+        p[next()] = next();
+        if (0 && p[next()]) { return -1; }
+        return (p[0] * 40 + next()) as i32;
+    }
+}

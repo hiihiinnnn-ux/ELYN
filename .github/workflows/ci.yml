@@ -63,6 +63,8 @@ jobs:
           exit $LASTEXITCODE
       - name: Run independent M2 systems cases at O0 and O2
         run: python conformance/m1/run.py --compiler node dist/cli/main.js --manifest conformance/m2/manifest.json --report build/m2-native.json
+      - name: Run independent M3 integer and memory cases at O0 and O2
+        run: python conformance/m1/run.py --compiler node dist/cli/main.js --manifest conformance/m3/manifest.json --report build/m3-native.json
       - name: Run all four M1 acceptance examples at O0 and O2
         run: |
           if ($IsWindows) {
@@ -110,6 +112,7 @@ jobs:
             build/answer
             build/m1-native.json
             build/m2-native.json
+            build/m3-native.json
             build/m1-examples.json
             build/m1-examples/
             build/kernel-demo/

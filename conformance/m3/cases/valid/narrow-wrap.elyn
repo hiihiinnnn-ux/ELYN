@@ -1,0 +1,6 @@
+fn main() -> i32 {
+    let byte: u8 = 255 + 2;
+    let word: u16 = 0 - 1;
+    let product: u16 = word * 65535;
+    return (byte as i32 + product as i32) * 21;
+}

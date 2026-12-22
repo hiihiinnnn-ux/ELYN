@@ -48,7 +48,7 @@ test("excessive expression nesting and depth give diagnostics instead of stack f
 
 const invalid: readonly [string, string, RegExp][] = [
   ["wrong function name", "fn start() -> i32 { return 0; }", /requires the entry function 'main'/],
-  ["wrong return type", "fn main() -> u32 { return 0; }", /unsupported type 'u32'/],
+  ["wrong return type", "fn main() -> u32 { return 0; }", /'main' must return i32/],
   ["wrong local type", "fn main() -> i32 { let x: bool = 1; return x; }", /unsupported type 'bool'/],
   ["duplicate local", "fn main() -> i32 { let x: i32 = 1; let x: i32 = 2; return x; }", /duplicate local declaration 'x'/],
   ["unknown local", program("missing"), /unknown local 'missing'/],
