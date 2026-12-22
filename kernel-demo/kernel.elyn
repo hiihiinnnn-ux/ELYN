@@ -189,8 +189,15 @@ fn probe_pages(count: u32) -> u32 {
         }
         if (a[0] != 0x12345678 || a[1023] != 0x89abcdef) { return 0; }
         if (page_free(first + 1) || !page_free(first) || page_free(first)) { return 0; }
-        if (page_alloc_zeroed() != first || a[0] || a[1023]) { return 0; }
-        if (!page_free(first) || page_free_count() != count) { return 0; }
+        let recycled: u32 = page_alloc_zeroed();
+        if (recycled != first) { return 0; }
+        let cleared: *u32 = arch_page_words(recycled);
+        var i: u32 = 0;
+        while (i < 1024) {
+            if (cleared[i]) { return 0; }
+            i = i + 1;
+        }
+        if (!page_free(recycled) || page_free_count() != count) { return 0; }
     }
     return first;
 }

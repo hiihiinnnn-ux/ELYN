@@ -97,8 +97,9 @@ The hosted model cannot demonstrate physical writes inside a booted guest.
 The [QEMU test](../scripts/test-kernel-qemu.mjs) boots both optimization
 levels with 32, 64 and 128 MiB. The guest writes distinct values to the
 first and last words of two frames, checks isolation, rejects misaligned
-and repeated frees, reallocates the lowest frame zeroed and restores the
-original free count. Only then does it print `A=2097152` and finish with
+and repeated frees, reallocates the lowest frame, checks all 1,024 words
+for zero and restores the original free count. Only then does it print
+`A=2097152` and finish with
 `42`. The page counts are 7648, 15840 and 32224. Two additional panic boots
 must print `!13`. See the [kernel guide](../kernel-demo/README.md) for full
 output, QEMU setup and exit statuses. The build and boot reports under
