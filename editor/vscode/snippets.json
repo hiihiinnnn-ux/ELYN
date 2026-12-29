@@ -1,0 +1,76 @@
+{
+  "Main entry": {
+    "prefix": "main",
+    "body": [
+      "fn main() -> i32 {",
+      "\t${1:println(\"Hello from ELYN!\");}",
+      "\treturn ${2:0};",
+      "}"
+    ],
+    "description": "Main entry"
+  },
+  "Function": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:name}(${2:value}: ${3:i32}) -> ${4:i32} {",
+      "\treturn ${5:value};",
+      "}"
+    ],
+    "description": "Function"
+  },
+  "Print a line": {
+    "prefix": "println",
+    "body": [
+      "println(${1:\"Hello!\"});"
+    ],
+    "description": "Print a line"
+  },
+  "Immutable local": {
+    "prefix": "let",
+    "body": [
+      "let ${1:value}: ${2:i32} = ${3:0};"
+    ],
+    "description": "Immutable local"
+  },
+  "Mutable local": {
+    "prefix": "var",
+    "body": [
+      "var ${1:value}: ${2:i32} = ${3:0};"
+    ],
+    "description": "Mutable local"
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": [
+      "while (${1:condition}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "While loop"
+  },
+  "Conditional": {
+    "prefix": "if",
+    "body": [
+      "if (${1:condition}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Conditional"
+  },
+  "Memory access block": {
+    "prefix": "unsafe",
+    "body": [
+      "unsafe {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Memory access block"
+  },
+  "C declaration": {
+    "prefix": "extern",
+    "body": [
+      "extern fn ${1:helper}(${2:x}: ${3:i32}) -> ${4:i32};"
+    ],
+    "description": "C declaration"
+  }
+}

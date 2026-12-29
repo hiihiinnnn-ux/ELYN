@@ -1,5 +1,9 @@
 # ELYN on Windows with VS Code
 
+For the current compiler and extension, follow the [M4 VS Code guide](../vscode.md).
+It covers live diagnostics, preview and native executables. The steps below
+describe the original M0 workflow.
+
 Created by **Ali Raed — EL Ecosystem**. This guide covers the implemented M0
 compiler. Run commands in PowerShell at the root of a cloned ELYN repository.
 
@@ -57,7 +61,7 @@ fn main() -> i32 {
 M0 supports one `main`, immutable `i32` locals and `+`, `-`, `*`. Statements need
 semicolons. It does not yet provide `print`, strings, comments or extra functions.
 The C harness prints the function's return value. VS Code can use **Plain Text**;
-there is no ELYN language extension or IntelliSense yet.
+the M4 extension adds ELYN language mode and editor support.
 
 ```powershell
 node dist/cli/main.js check examples/hello.elyn

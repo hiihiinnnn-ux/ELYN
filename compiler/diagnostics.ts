@@ -8,9 +8,9 @@ export class DiagnosticError extends Error {
   constructor(
     readonly filename: string,
     readonly position: Position,
-    message: string,
+    readonly detail: string,
   ) {
-    super(`${filename}:${position.line}:${position.column}: error: ${message}`);
+    super(`${filename}:${position.line}:${position.column}: error: ${detail}`);
     this.name = "DiagnosticError";
   }
 }

@@ -1,6 +1,23 @@
 # ELYN — native language
 
 ELYN is an experimental systems programming language created by **Ali Raed**.
+M4 adds console output, standalone executable builds and an installable
+[VS Code extension](docs/vscode.md). Open a `.elyn` file, use the play button
+to preview unsaved edits, or run **ELYN: Build Executable** with Clang.
+
+From the repository root after installing the pinned Node.js and npm versions
+
+```sh
+npm ci --ignore-scripts
+npm run vscode:package
+code --install-extension build/elyn-language.vsix
+code examples/welcome.elyn
+```
+
+Use `npm.cmd` in PowerShell. The [starter](examples/welcome.elyn) prints
+`Hello from ELYN!`, `The answer is` and `42` on separate lines. Preview runs
+inside VS Code. Native programs run independently of the editor.
+
 M3 adds `u8`, `u16`, `u32`, `u64`, integer conversions and typed pointers.
 The [K2 kernel](kernel-demo/README.md) reads a Multiboot memory map and
 allocates, clears and recycles 4 KiB physical pages in a 32-bit x86 guest.
@@ -151,6 +168,7 @@ four Linux QEMU normal/panic boots. The normal guest printed `42` at O0/O2.
 | Directory | Responsibility |
 | --- | --- |
 | `compiler/`, `cli/` | TypeScript lexer/parser, module AST, semantic passes, LLVM emitter and CLI |
+| `editor/vscode/` | Language support, completions, diagnostics, snippets, preview and native commands |
 | `examples/` | Preserved M0 programs and C harness |
 | `examples/m1/` | Four complete function/C examples and expected-output manifest |
 | `tests/` | Compiler, native ABI, hosted memory-map and kernel image checks |

@@ -1,0 +1,17 @@
+// Run this file in VS Code with the play button.
+fn main() -> i32 {
+    println("Hello from ELYN!");
+    println("The answer is");
+    println(sum(6) * 2);
+    return 0;
+}
+
+fn sum(limit: i32) -> i32 {
+    var total: i32 = 0;
+    var i: i32 = 1;
+    while (i <= limit) {
+        total = total + i;
+        i = i + 1;
+    }
+    return total;
+}

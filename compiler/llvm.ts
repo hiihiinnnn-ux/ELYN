@@ -1,4 +1,5 @@
 import type { Expression, Index, Statement } from "./ast.js";
+import { DiagnosticError } from "./diagnostics.js";
 import { linkerSymbol, type CheckedProgram } from "./semantic.js";
 import { resolveTarget, type TargetConfig } from "./targets.js";
 import { isInteger, widths } from "./types.js";
@@ -8,7 +9,9 @@ function llvm(type: string): string {
 }
 
 export function emitLLVM(program: CheckedProgram, target: TargetConfig = resolveTarget()): string {
-  const lines = ["; ELYN M3 - experimental native compiler by Ali Raed"];
+  const lines = ["; ELYN M4 - experimental native compiler by Ali Raed"];
+  const outputHooks = new Set<string>();
+  const strings: string[] = [];
   // Clang extends narrow unsigned arguments and results on x86 SysV.
   const sysv = target.name === "i686-none-elf" || process.platform !== "win32";
   const extend = (type: string) => sysv && (type === "u8" || type === "u16");
@@ -136,6 +139,29 @@ export function emitLLVM(program: CheckedProgram, target: TargetConfig = resolve
       let terminated = false;
       for (const statement of statements) {
         switch (statement.kind) {
+          case "println": {
+            if (target.name !== "host") {
+              throw new DiagnosticError(program.filename, statement.position, "println requires the host target");
+            }
+            const value = statement.value;
+            if (typeof value === "string") {
+              const bytes = Buffer.from(value, "utf8");
+              const name = "@.text." + strings.length;
+              const escaped = Array.from(bytes, b => "\\" + b.toString(16).padStart(2, "0")).join("");
+              strings.push(name + " = private unnamed_addr constant [" + (bytes.length + 1) + ' x i8] c"' + escaped + '\\00"');
+              outputHooks.add("declare ccc void @__elyn_print_text(ptr, i32)");
+              lines.push("  call ccc void @__elyn_print_text(ptr " + name + ", i32 " + bytes.length + ")");
+            } else if (typeOf(value) === "i32") {
+              outputHooks.add("declare ccc void @__elyn_print_i32(i32)");
+              lines.push("  call ccc void @__elyn_print_i32(i32 " + expression(value) + ")");
+            } else {
+              outputHooks.add("declare ccc void @__elyn_print_u64(i64)");
+              const operand = expression(value);
+              const wide = width(value) === 64 ? operand : instruction("zext " + ir(value) + " " + operand + " to i64");
+              lines.push("  call ccc void @__elyn_print_u64(i64 " + wide + ")");
+            }
+            break;
+          }
           case "let": case "var": {
             const type = ir(statement.initializer);
             const initial = expression(statement.initializer);
@@ -207,6 +233,5 @@ export function emitLLVM(program: CheckedProgram, target: TargetConfig = resolve
     if (slots.length) lines.splice(entry, 0, slots.join("\n"));
     lines.push("}");
   }
-  lines.push("");
-  return lines.join("\n");
+  return lines.concat(strings, [...outputHooks], "").join("\n");
 }

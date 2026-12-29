@@ -52,6 +52,9 @@ jobs:
           exit $LASTEXITCODE
       - name: Build and execute the public example
         run: node scripts/verify-example.mjs
+      - name: Package VS Code extension
+        if: runner.os == 'Linux'
+        run: npm run vscode:package
       - name: Run M1 runner self-tests
         run: python -m unittest discover -s conformance/m1/tests -v
       - name: Run independent M1 conformance at O0 and O2
@@ -103,6 +106,7 @@ jobs:
           retention-days: 14
           path: |
             build/verification.log
+            build/elyn-language.vsix
             build/native-example.json
             build/conformance-native.json
             build/answer.ll

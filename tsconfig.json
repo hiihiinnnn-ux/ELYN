@@ -17,5 +17,5 @@
     "sourceMap": true,
     "types": ["node"]
   },
-  "include": ["compiler/**/*.ts", "cli/**/*.ts", "tests/**/*.ts"]
+  "include": ["compiler/**/*.ts", "cli/**/*.ts", "tests/**/*.ts", "editor/vscode/*.ts", "editor/vscode/*.cts"]
 }

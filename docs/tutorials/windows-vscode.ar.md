@@ -1,5 +1,20 @@
 # تنصيب ELYN واستخدامها على Windows وVS Code
 
+للنسخة الحديثة M4، نفّذ الأوامر التالية من مجلد المشروع بعد تثبيت Node.js وnpm.
+
+```powershell
+npm.cmd ci --ignore-scripts
+npm.cmd run vscode:package
+code --install-extension build/elyn-language.vsix
+code examples/welcome.elyn
+```
+
+اضغط زر التشغيل في المحرر لمعاينة البرنامج. تظهر النتيجة في **Output → ELYN**.
+لإنشاء ملف جديد اضغط **Ctrl+Shift+P** واختر **ELYN: New Program**.
+لبناء ملف تنفيذي اختر **ELYN: Build Executable** بعد إعداد Clang.
+تدعم الإضافة الإكمال التلقائي وعرض الأخطاء أثناء الكتابة والانتقال إلى التعريف
+بمفتاح **F12**. راجع [دليل الإضافة](../vscode.md) للتفاصيل.
+
 **المؤلف: Ali Raed — EL Ecosystem.** هذا الدليل يشرح النسخة M0 وأوامرها
 الموجودة فعلياً. افتح مجلد المستودع نفسه داخل VS Code؛ الأوامر أدناه تبدأ
 من جذر `ELYN`، وتُنفّذ في PowerShell.
@@ -12,7 +27,7 @@
 | Node.js | `26.13.0` كما في `.node-version` |
 | npm | `12.2.1` كما في `package.json` |
 | Git | لاستنساخ المستودع وحفظ التغييرات |
-| VS Code | محرر وTerminal؛ لا توجد إضافة ELYN للإكمال التلقائي بعد |
+| VS Code | محرر وTerminal، مع إضافة اختيارية في M4 |
 | LLVM | `21.1.8` عند إخراج Native objects أو تشغيل الاختبارات الكاملة |
 | أدوات C++ وWindows SDK | عند ربط الملف التنفيذي Native على Windows |
 

@@ -1,4 +1,4 @@
-# Compiler architecture for M3 and K2
+# Compiler architecture for M4 and K2
 
 ELYN is experimental, created by Ali Raed. The TypeScript compiler runs on
 Node.js; generated ELYN programs are native machine code, not JavaScript.
@@ -70,7 +70,14 @@ providers; the compiler cannot validate a C implementation's real prototype or
 behavior. Object symbols are checked in both optimization modes, including
 private-helper invisibility and the exact expected import/export sets.
 
-The CLI still provides `check` and `build --emit llvm|obj`. Its object path
+The [VS Code extension](vscode.md) calls the same checker on unsaved buffers.
+The bounded preview evaluator uses the checked AST and its exact expression
+widths. It has no foreign-call or pointer implementation. Native `run` and
+`build --emit exe` feed LLVM IR and the console entry to the Clang driver.
+The driver is invoked with an argument array. Output is staged privately and
+only a successful link replaces a destination executable.
+
+The CLI retains `check` and `build --emit llvm|obj`. Its object path
 verifies with `llvm-as` before lowering with `llc`. Output is staged next to its
 destination and atomically renamed after success, preserving old output on
 source/tool failure. Tool invocations use argument arrays, bounded output and
@@ -78,7 +85,7 @@ a 60-second timeout. The optional build target is resolved before output
 staging; `host` preserves the original IR and PIC lowering. `i686-none-elf`
 adds a fixed LLVM triple/data layout, non-unwinding freestanding attributes,
 disabled SIMD/FPU features and static object relocation. `check` remains
-target-independent. There is no linker CLI, module/package resolver or source
+target-independent. There is no general linker configuration, module/package resolver or source
 debug information.
 
 The separate kernel image builder links the ELYN object with minimal freestanding
