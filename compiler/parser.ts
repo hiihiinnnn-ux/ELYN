@@ -10,6 +10,8 @@ const precedence: Record<BinaryOperator, number> = {
 
 export function parse(tokens: readonly Token[], filename: string): Program {
   let cursor = 0;
+  // An explicit declaration keeps the existing meaning of calls named println.
+  const builtinPrint = !tokens.some((t, i) => t.kind === "fn" && tokens[i + 1]?.text === "println");
   let nesting = 0;
   const depths = new WeakMap<Expression, number>();
   function node<T extends Expression>(value: T): T {
@@ -45,6 +47,9 @@ export function parse(tokens: readonly Token[], filename: string): Program {
   }
   function primary(): Expression {
     const token = current();
+    if (token.kind === "string") {
+      throw new DiagnosticError(filename, token.position, 'unsupported character \'"\' in expression; text is only accepted by println');
+    }
     if (token.kind === "integer") {
       cursor++;
       return { kind: "integer", value: BigInt(token.text), position: token.position };
@@ -128,6 +133,26 @@ export function parse(tokens: readonly Token[], filename: string): Program {
         const value = expression();
         take(";");
         statements.push({ kind: "store", target, expression: value, position: start.position });
+      } else if (builtinPrint && start.text === "println" && tokens[cursor + 1]?.kind === "(") {
+        cursor++;
+        take("(");
+        let value: string | Expression;
+        if (current().kind === "string") {
+          const literal = take("string");
+          try {
+            value = JSON.parse(literal.text) as string;
+          } catch {
+            throw new DiagnosticError(filename, literal.position, "invalid escape or control character in text");
+          }
+          if (/[\uD800-\uDFFF]/u.test(value)) {
+            throw new DiagnosticError(filename, literal.position, "unpaired Unicode surrogate in text");
+          }
+        } else {
+          value = expression();
+        }
+        take(")");
+        take(";");
+        statements.push({ kind: "println", position: start.position, value });
       } else if (start.text === "unsafe" && tokens[cursor + 1]?.kind === "{") {
         cursor++;
         statements.push({ kind: "unsafe", body: body(depth + 1), position: start.position });

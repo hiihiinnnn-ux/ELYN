@@ -1,0 +1,68 @@
+{
+  "name": "ELYN",
+  "scopeName": "source.elyn",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.elyn",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.double.elyn",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.elyn",
+          "match": "\\\\(?:u[0-9A-Fa-f]{4}|.)"
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.elyn",
+      "match": "\\b(?:return|if|else|while|unsafe)\\b"
+    },
+    {
+      "name": "storage.modifier.elyn",
+      "match": "\\b(?:extern|export|as)\\b"
+    },
+    {
+      "match": "\\b(fn)\\s+([A-Za-z_]\\w*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.elyn"
+        },
+        "2": {
+          "name": "entity.name.function.elyn"
+        }
+      }
+    },
+    {
+      "name": "storage.type.elyn",
+      "match": "\\b(?:let|var|fn)\\b"
+    },
+    {
+      "name": "support.type.primitive.elyn",
+      "match": "\\b(?:i32|u8|u16|u32|u64)\\b"
+    },
+    {
+      "name": "constant.numeric.elyn",
+      "match": "\\b(?:0[xX][a-fA-F0-9]+|[0-9]+)\\b"
+    },
+    {
+      "name": "support.function.elyn",
+      "match": "\\bprintln(?=\\s*\\()"
+    },
+    {
+      "name": "entity.name.function.elyn",
+      "match": "\\b[a-zA-Z_]\\w*(?=\\s*\\()"
+    },
+    {
+      "name": "variable.parameter.elyn",
+      "match": "\\b[a-zA-Z_]\\w*(?=\\s*:)"
+    },
+    {
+      "name": "keyword.operator.elyn",
+      "match": "->|>>>|<<|>>|!=|==|>=|<=|&&|\\|\\||[=<>+*!~&|^-]"
+    }
+  ]
+}

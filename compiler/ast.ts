@@ -27,6 +27,7 @@ export interface Index {
   readonly index: Expression;
 }
 export type Statement =
+  | { readonly kind: "println"; readonly position: Position; readonly value: string | Expression }
   | { readonly kind: "unsafe"; readonly position: Position; readonly body: readonly Statement[] }
   | { readonly kind: "store"; readonly position: Position; readonly target: Index; readonly expression: Expression }
   | { readonly kind: "let" | "var"; readonly name: string; readonly position: Position;

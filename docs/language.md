@@ -1,6 +1,7 @@
-# ELYN M3 language specification
+# ELYN M4 language specification
 
-Experimental language created by Ali Raed. M3 adds unsigned integers, explicit
+Experimental language created by Ali Raed. M4 adds hosted console output.
+M3 introduced unsigned integers, explicit
 integer conversions and typed pointers. The [K2 allocator](page-allocator.md)
 uses these features on freestanding i686.
 
@@ -14,7 +15,9 @@ type           = [ "*" ], integerType ;
 integerType    = "i32" | "u8" | "u16" | "u32" | "u64" ;
 body           = "{", { statement }, "}" ;
 statement      = declaration | assignment | return | conditional | loop | call, ";"
-               | "unsafe", body | indexed, "=", expression, ";" ;
+               | "unsafe", body | indexed, "=", expression, ";" | output ;
+output         = "println", "(", (text | expression), ")", ";" ;
+text           = JSON string literal containing Unicode scalar values ;
 declaration    = ("let" | "var"), identifier, ":", type, "=", expression, ";" ;
 assignment     = identifier, "=", expression, ";" ;
 conditional    = "if", "(", expression, ")", body, [ "else", body ] ;
@@ -52,7 +55,7 @@ A function with either name can still be called inside an expression.
 `//` comments run to the next CR, LF or end of file. Multi-character
 operators use the longest match. Blocks require braces. Only a direct call
 may stand alone with its result discarded. Trailing commas, block comments,
-strings, floats, digit separators, division, bare blocks, nested
+general string values, floats, digit separators, division, bare blocks, nested
 functions, function values and variadic parameters remain unsupported.
 
 Every translation unit still requires exactly one defined `fn main() -> i32`,
@@ -150,6 +153,25 @@ and permission for the access. Invalid accesses have undefined behavior.
 There are no runtime bounds, ownership or lifetime checks. Pointer casts,
 address literals, null literals, pointer arithmetic, comparisons, nested
 pointer types and implicit pointer truth tests are unsupported.
+
+## Hosted output
+
+`println("Hello");` emits the UTF-8 text and a newline. A double-quoted
+literal uses JSON escapes and must be on one source line. Embedded zero bytes
+are preserved. Text is accepted only in this position. `println(expression);`
+evaluates one integer expression once and prints its signed or unsigned
+decimal value followed by a newline. Pointers are rejected. This statement
+has no return value. An explicit function declaration named `println`
+retains the ordinary call semantics throughout the file.
+
+Checking is target-independent. Emission rejects this statement on
+`i686-none-elf`. A hosted object using output calls only the hooks it needs,
+with C signatures `void __elyn_print_text(const char *, uint32_t)` (byte
+count), `void __elyn_print_i32(int32_t)` and `void __elyn_print_u64(uint64_t)`.
+Narrow unsigned arguments are zero-extended. The [host driver](../compiler/hosted.ts)
+supplies these hooks for `run` and `build --emit exe`. Object consumers
+provide their own definitions. Programs without output retain the existing
+ABI and require none of these hooks. See [console behavior](vscode.md).
 
 ## Evaluation and linkage
 

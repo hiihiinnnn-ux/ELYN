@@ -22,6 +22,11 @@ line comments, bitwise operations and defined shifts. It retains immutable
 parameters and `let` bindings. Recursion remains disabled. The independent
 [M2 cases](../conformance/m2/manifest.json) exercise these language rules.
 
+M4 adds hosted `println`, preview, native execution, standalone executables
+and [VS Code support](vscode.md). The editor works on single documents.
+General string values, a module system, a debugger and multi-file analysis
+remain separate work.
+
 K0 is a separate systems experiment using the existing M1 syntax. It adds the
 explicit `i686-none-elf` compiler target, static ELF linking, Multiboot 1 Assembly
 startup, a flat GDT, an aligned 16 KiB stack, and ELYN entry/panic functions

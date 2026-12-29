@@ -1,0 +1,142 @@
+{
+  "name": "elyn-language",
+  "displayName": "ELYN Language",
+  "description": "Edit, check, preview and compile ELYN programs. Experimental systems language created by Ali Raed.",
+  "publisher": "ali-raed",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["dist/**", "language-configuration.json", "elyn.tmLanguage.json", "snippets.json"],
+  "author": "Ali Raed",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hiihiinnnn-ux/ELYN.git"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Other"
+  ],
+  "main": "./dist/editor/vscode/extension.cjs",
+  "activationEvents": [
+    "onLanguage:elyn"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Native builds and execution require a trusted workspace."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "elyn",
+        "aliases": [
+          "ELYN",
+          "elyn"
+        ],
+        "extensions": [
+          ".elyn"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "elyn",
+        "scopeName": "source.elyn",
+        "path": "./elyn.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "elyn",
+        "path": "./snippets.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "elyn.new",
+        "category": "ELYN",
+        "title": "New Program",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "elyn.preview",
+        "category": "ELYN",
+        "title": "Run Preview",
+        "icon": "$(play)"
+      },
+      {
+        "command": "elyn.check",
+        "category": "ELYN",
+        "title": "Check File",
+        "icon": "$(check)"
+      },
+      {
+        "command": "elyn.runNative",
+        "category": "ELYN",
+        "title": "Run Native",
+        "icon": "$(run-all)",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "elyn.build",
+        "category": "ELYN",
+        "title": "Build Executable",
+        "icon": "$(tools)",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "elyn.llvm",
+        "category": "ELYN",
+        "title": "Show LLVM IR",
+        "icon": "$(code)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "elyn.preview",
+          "when": "editorLangId == elyn",
+          "group": "navigation@1"
+        },
+        {
+          "command": "elyn.check",
+          "when": "editorLangId == elyn",
+          "group": "elyn@1"
+        },
+        {
+          "command": "elyn.runNative",
+          "when": "editorLangId == elyn",
+          "group": "elyn@2"
+        },
+        {
+          "command": "elyn.build",
+          "when": "editorLangId == elyn",
+          "group": "elyn@3"
+        },
+        {
+          "command": "elyn.llvm",
+          "when": "editorLangId == elyn",
+          "group": "elyn@4"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ELYN",
+      "properties": {
+        "elyn.llvmBin": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path of the LLVM bin folder containing Clang. Leave empty to use ELYN_LLVM_BIN, the trusted ELYN repository toolchain or PATH."
+        }
+      }
+    }
+  }
+}

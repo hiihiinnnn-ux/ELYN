@@ -10,9 +10,12 @@
   "packageManager": "npm@12.2.1",
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "vscode:stage": "npm run build && node scripts/stage-vscode.mjs",
+    "vscode:package": "npm run vscode:stage && cd build/vscode && npm exec --yes --ignore-scripts --package=@vscode/vsce@4.1.1 -- vsce package --no-dependencies --skip-license -o ../elyn-language.vsix",
+    "vscode:test": "npm run vscode:stage && node scripts/test-vscode.mjs",
     "elyn": "node dist/cli/main.js",
     "test": "npm run build && node --test dist/tests/*.test.js",
-    "test:unit": "npm run build && node --test dist/tests/compiler.test.js dist/tests/cli.test.js dist/tests/functions.test.js dist/tests/targets.test.js dist/tests/systems.test.js dist/tests/memory.test.js",
+    "test:unit": "npm run build && node --test dist/tests/compiler.test.js dist/tests/cli.test.js dist/tests/functions.test.js dist/tests/targets.test.js dist/tests/systems.test.js dist/tests/memory.test.js dist/tests/editor.test.js",
     "test:codegen": "npm run build && node --test dist/tests/codegen.test.js dist/tests/functions-native.test.js",
     "test:m1": "npm run build && python conformance/m1/run.py --compiler node dist/cli/main.js --report build/m1-native.json",
     "test:codegen:m1": "npm run build && python conformance/m1/run.py --compiler node dist/cli/main.js --mode codegen --report build/m1-codegen-corpus.json",
@@ -26,6 +29,7 @@
   },
   "devDependencies": {
     "@types/node": "26.0.0",
+    "@types/vscode": "1.100.0",
     "typescript": "5.9.3"
   }
 }

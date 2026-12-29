@@ -4,6 +4,7 @@ import { elementType, isComparison, isInteger, isValueType, widths, type Integer
 
 const checked: unique symbol = Symbol("checked program");
 export type CheckedProgram = Program & {
+  readonly filename: string;
   readonly types: ReadonlyMap<Expression, ValueType>;
   readonly [checked]: true;
   readonly signatures: ReadonlyMap<string, FunctionDeclaration>;
@@ -158,6 +159,9 @@ export function analyze(program: Program, filename: string): CheckedProgram {
       for (const statement of statements) {
         if (returned) throw new DiagnosticError(filename, statement.position, "unreachable statement after return");
         switch (statement.kind) {
+          case "println":
+            if (typeof statement.value !== "string") integer(statement.value);
+            break;
           case "var": case "let":
             if (locals.has(statement.name)) {
               throw new DiagnosticError(filename, statement.position, `duplicate local declaration '${statement.name}' (including parameters)`);
@@ -234,5 +238,5 @@ export function analyze(program: Program, filename: string): CheckedProgram {
       }
     }
   }
-  return { ...program, signatures, types, [checked]: true };
+  return { ...program, filename, signatures, types, [checked]: true };
 }
